@@ -9,10 +9,10 @@ pub struct Position {
     pieces: [Option<Piece>; 12],
     occupancy: [Option<u8>; NUM_SQUARE],
     side_to_move: Player,
-    _scores: [u8; 2],
-    _finished: u8,
-    _first_finished: Option<Piece>,
-    _move_count: u16,
+    scores: [u8; 2],
+    finished: u8,
+    first_finished: Option<Piece>,
+    move_count: u16,
 }
 
 impl Position {
@@ -46,10 +46,10 @@ impl Position {
             pieces,
             occupancy,
             side_to_move: Player::One,
-            _scores: [0, 0],
-            _finished: 0,
-            _first_finished: None,
-            _move_count: 0,
+            scores: [0, 0],
+            finished: 0,
+            first_finished: None,
+            move_count: 0,
         }
     }
     pub fn piece_at(&self, square: usize) -> Option<Piece> {
@@ -69,6 +69,36 @@ impl Position {
     }
     pub fn pieces(&self) -> [Option<Piece>; 12] {
         self.pieces
+    }
+    pub fn apply_move(&mut self,mv:Move){
+        match mv {
+            Move::Step { piece, to }=>{
+                if let Some(enemy) = self.occupancy[to]{
+                    self.pieces[enemy as usize]=None;
+                }
+                let moving_piece=self.pieces[piece as usize].expect("a piece have a move whithout existing");
+                self.occupancy[to]=Some(piece);
+                self.occupancy[moving_piece.square as usize]=None;
+                if let Some(p) = self.pieces[piece as usize].as_mut() {
+                    p.square = to;
+                }
+            }
+            Move::Finish { piece }=>{
+                let moving_piece=self.pieces[piece as usize].expect("a piece have a move whithout existing");
+                self.occupancy[moving_piece.square as usize]=None;
+                self.pieces[piece as usize]=None;
+                match moving_piece.owner {
+                    Player::One=>self.scores[0]+=moving_piece.kind.strength(),
+                    Player::Two=>self.scores[1]+=moving_piece.kind.strength(),
+                }
+                if self.first_finished.is_none(){
+                    self.first_finished=Some(moving_piece);
+                }
+                self.finished+=1;
+            }
+        }
+        self.side_to_move=self.side_to_move.opponent();
+        self.move_count+=1
     }
 }
 
