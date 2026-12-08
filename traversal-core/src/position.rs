@@ -1,8 +1,11 @@
 use crate::{
-    board::{Board, NUM_SQUARE, SIZE, square},
-    pieces::{Piece, PieceKind, Player},
+    board::{Board, NUM_SQUARE, SIZE, square}, pieces::{Piece, PieceKind::{self, Sentinel}, Player}
 };
-
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Win(Player),
+    Draw,
+}
 #[derive(Clone, Copy, Debug)]
 pub struct Position {
     board: Board,
@@ -99,6 +102,40 @@ impl Position {
         }
         self.side_to_move=self.side_to_move.opponent();
         self.move_count+=1
+    }
+    pub fn result(&self)-> Option<Outcome>{
+        if !self.first_finished.is_none(){
+            let piece=self.first_finished.unwrap();
+            if piece.kind==Sentinel{
+                return Some(Outcome::Win(piece.owner));
+            }
+        }
+        if self.finished>=2{
+            if self.scores[0]>self.scores[1]{
+                return Some(Outcome::Win(Player::One));
+            }
+            if self.scores[0]==self.scores[1]{
+                return Some(Outcome::Draw);
+            }
+            if self.scores[0]<self.scores[1]{
+                return Some(Outcome::Win(Player::Two));
+            }
+        }
+        if self.move_count>=200{
+            if self.scores[0]>self.scores[1]{
+                return Some(Outcome::Win(Player::One));
+            }
+            if self.scores[0]==self.scores[1]{
+                return Some(Outcome::Draw);
+            }
+            if self.scores[0]<self.scores[1]{
+                return Some(Outcome::Win(Player::Two));
+            }
+            else {
+                return Some(Outcome::Draw);
+            }
+        }
+        None
     }
 }
 
