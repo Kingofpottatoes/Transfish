@@ -1,5 +1,10 @@
 use crate::{
-    board::{Board, NUM_SQUARE, SIZE, square}, pieces::{Piece, PieceKind::{self, Sentinel}, Player}
+    board::{Board, NUM_SQUARE, SIZE, square},
+    pieces::{
+        Piece,
+        PieceKind::{self, Sentinel},
+        Player,
+    },
 };
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -73,65 +78,66 @@ impl Position {
     pub fn pieces(&self) -> [Option<Piece>; 12] {
         self.pieces
     }
-    pub fn apply_move(&mut self,mv:Move){
+    pub fn apply_move(&mut self, mv: Move) {
         match mv {
-            Move::Step { piece, to }=>{
-                if let Some(enemy) = self.occupancy[to]{
-                    self.pieces[enemy as usize]=None;
+            Move::Step { piece, to } => {
+                if let Some(enemy) = self.occupancy[to] {
+                    self.pieces[enemy as usize] = None;
                 }
-                let moving_piece=self.pieces[piece as usize].expect("a piece have a move whithout existing");
-                self.occupancy[to]=Some(piece);
-                self.occupancy[moving_piece.square as usize]=None;
+                let moving_piece =
+                    self.pieces[piece as usize].expect("a piece have a move whithout existing");
+                self.occupancy[to] = Some(piece);
+                self.occupancy[moving_piece.square] = None;
                 if let Some(p) = self.pieces[piece as usize].as_mut() {
                     p.square = to;
                 }
             }
-            Move::Finish { piece }=>{
-                let moving_piece=self.pieces[piece as usize].expect("a piece have a move whithout existing");
-                self.occupancy[moving_piece.square as usize]=None;
-                self.pieces[piece as usize]=None;
+            Move::Finish { piece } => {
+                let moving_piece =
+                    self.pieces[piece as usize].expect("a piece have a move whithout existing");
+                self.occupancy[moving_piece.square] = None;
+                self.pieces[piece as usize] = None;
                 match moving_piece.owner {
-                    Player::One=>self.scores[0]+=moving_piece.kind.strength(),
-                    Player::Two=>self.scores[1]+=moving_piece.kind.strength(),
+                    Player::One => self.scores[0] += moving_piece.kind.strength(),
+                    Player::Two => self.scores[1] += moving_piece.kind.strength(),
                 }
-                if self.first_finished.is_none(){
-                    self.first_finished=Some(moving_piece);
+                if self.first_finished.is_none() {
+                    self.first_finished = Some(moving_piece);
                 }
-                self.finished+=1;
+                self.finished += 1;
             }
         }
-        self.side_to_move=self.side_to_move.opponent();
-        self.move_count+=1
+        self.side_to_move = self.side_to_move.opponent();
+        self.move_count += 1
     }
-    pub fn result(&self)-> Option<Outcome>{
-        if !self.first_finished.is_none(){
-            let piece=self.first_finished.unwrap();
-            if piece.kind==Sentinel{
+    pub fn result(&self) -> Option<Outcome> {
+        if !self.first_finished.is_none() {
+            let piece = self.first_finished.unwrap();
+            if piece.kind == Sentinel {
                 return Some(Outcome::Win(piece.owner));
             }
         }
-        if self.finished>=2{
-            if self.scores[0]>self.scores[1]{
+        if self.finished >= 2 {
+            if self.scores[0] > self.scores[1] {
                 return Some(Outcome::Win(Player::One));
             }
-            if self.scores[0]==self.scores[1]{
+            if self.scores[0] == self.scores[1] {
                 return Some(Outcome::Draw);
             }
-            if self.scores[0]<self.scores[1]{
+            if self.scores[0] < self.scores[1] {
                 return Some(Outcome::Win(Player::Two));
             }
         }
-        if self.move_count>=200{
-            if self.scores[0]>self.scores[1]{
+        if self.move_count >= 200 {
+            if self.scores[0] > self.scores[1] {
                 return Some(Outcome::Win(Player::One));
             }
-            if self.scores[0]==self.scores[1]{
+            if self.scores[0] == self.scores[1] {
                 return Some(Outcome::Draw);
             }
-            if self.scores[0]<self.scores[1]{
+            if self.scores[0] < self.scores[1] {
                 return Some(Outcome::Win(Player::Two));
-            }
-            else {
+            } else {
                 return Some(Outcome::Draw);
             }
         }

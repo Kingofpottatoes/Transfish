@@ -46,21 +46,33 @@ pub fn reach_cost(pos: &Position, piece_i: u8) -> [u8; NUM_SQUARE] {
             }
         }
     }
-    if piece.kind==Explorer{
-        let offsets:[(isize,isize);8]=[(2,0),(1,1),(0,2),(-1,1),(-2,0),(-1,-1),(0,-2),(1,-1)];
-        for (dr,dc) in offsets{
-            let end_step=offset(start, dr, dc);
-            if end_step.is_none(){
+    if piece.kind == Explorer {
+        let offsets: [(isize, isize); 8] = [
+            (2, 0),
+            (1, 1),
+            (0, 2),
+            (-1, 1),
+            (-2, 0),
+            (-1, -1),
+            (0, -2),
+            (1, -1),
+        ];
+        for (dr, dc) in offsets {
+            let end_step = offset(start, dr, dc);
+            if end_step.is_none() {
                 continue;
             }
-            let end_step=end_step.unwrap();
-            if costs[end_step]!=u8::MAX{
+            let end_step = end_step.unwrap();
+            if costs[end_step] != u8::MAX {
                 continue;
             }
-            if pos.piece_at(end_step).is_some_and(|p| p.owner==piece.owner){
+            if pos
+                .piece_at(end_step)
+                .is_some_and(|p| p.owner == piece.owner)
+            {
                 continue;
             }
-            costs[end_step]=piece.kind.movement()
+            costs[end_step] = piece.kind.movement()
         }
     }
     costs
@@ -81,17 +93,17 @@ pub fn generate_moves(pos: &Position) -> Vec<Move> {
                 continue;
             }
             match pos.piece_at(case) {
-                None=>{
+                None => {
                     moves.push(Move::Step {
                         piece: i as u8,
                         to: case,
                     });
                 }
-                Some(piece_at_square)=>{
-                    if piece_at_square.owner!=pos.side_to_move(){
-                        let atk_strength=attack_strength(pos, piece.square, case, cost);
-                        let def_strength=defense_strength(pos, case);
-                        if atk_strength>=def_strength{
+                Some(piece_at_square) => {
+                    if piece_at_square.owner != pos.side_to_move() {
+                        let atk_strength = attack_strength(pos, piece.square, case, cost);
+                        let def_strength = defense_strength(pos, case);
+                        if atk_strength >= def_strength {
                             moves.push(Move::Step {
                                 piece: i as u8,
                                 to: case,
@@ -114,40 +126,50 @@ pub fn generate_moves(pos: &Position) -> Vec<Move> {
     moves
 }
 
-pub fn defense_strength(pos:&Position,defender_square:usize)->i8{
-    let piece=pos.piece_at(defender_square).expect("the defender square doesnt have a piece");
-    let mut def_strength=piece.kind.strength() as i8;
-    let neighbors=neighbors(defender_square);
-    for &neighbor in neighbors.iter().flatten(){
-        let neighbor_piece=pos.piece_at(neighbor);
-        if neighbor_piece.is_none() || neighbor_piece.is_some_and(|neighbor| piece.owner!=neighbor.owner){
+pub fn defense_strength(pos: &Position, defender_square: usize) -> i8 {
+    let piece = pos
+        .piece_at(defender_square)
+        .expect("the defender square doesnt have a piece");
+    let mut def_strength = piece.kind.strength() as i8;
+    let neighbors = neighbors(defender_square);
+    for &neighbor in neighbors.iter().flatten() {
+        let neighbor_piece = pos.piece_at(neighbor);
+        if neighbor_piece.is_none()
+            || neighbor_piece.is_some_and(|neighbor| piece.owner != neighbor.owner)
+        {
             continue;
         }
-        def_strength+=1;
+        def_strength += 1;
     }
     def_strength
 }
-pub fn attack_strength(pos:&Position,atk_square:usize,def_square:usize,path_cost:u8)->i8{
-    let piece=pos.piece_at(atk_square).expect("the attacker square doesnt have a piece");
-    let mut atk_strength=piece.kind.strength() as i8;
-    let neighbors=neighbors(def_square);
-    for &neighbor in neighbors.iter().flatten(){
-        let neighbor_piece=pos.piece_at(neighbor);
-        if neighbor_piece.is_none() || neighbor_piece.is_some_and(|neighbor| piece.owner!=neighbor.owner || neighbor.square==atk_square){
+pub fn attack_strength(pos: &Position, atk_square: usize, def_square: usize, path_cost: u8) -> i8 {
+    let piece = pos
+        .piece_at(atk_square)
+        .expect("the attacker square doesnt have a piece");
+    let mut atk_strength = piece.kind.strength() as i8;
+    let neighbors = neighbors(def_square);
+    for &neighbor in neighbors.iter().flatten() {
+        let neighbor_piece = pos.piece_at(neighbor);
+        if neighbor_piece.is_none()
+            || neighbor_piece.is_some_and(|neighbor| {
+                piece.owner != neighbor.owner || neighbor.square == atk_square
+            })
+        {
             continue;
         }
-        let neighbor_strenght=neighbor_piece.unwrap().kind.strength();
-        atk_strength+=neighbor_strenght as i8;
+        let neighbor_strenght = neighbor_piece.unwrap().kind.strength();
+        atk_strength += neighbor_strenght as i8;
     }
-    let atk_height=pos.board().height(atk_square);
-    let def_height=pos.board().height(def_square);
-    match atk_height.cmp(&def_height){
-        std::cmp::Ordering::Equal=>atk_strength+=0,
-        std::cmp::Ordering::Greater=>atk_strength+=1,
-        std::cmp::Ordering::Less=>atk_strength-=1
+    let atk_height = pos.board().height(atk_square);
+    let def_height = pos.board().height(def_square);
+    match atk_height.cmp(&def_height) {
+        std::cmp::Ordering::Equal => atk_strength += 0,
+        std::cmp::Ordering::Greater => atk_strength += 1,
+        std::cmp::Ordering::Less => atk_strength -= 1,
     }
-    if piece.kind==Vanguard && path_cost==piece.kind.movement(){
-        atk_strength+=1;
+    if piece.kind == Vanguard && path_cost == piece.kind.movement() {
+        atk_strength += 1;
     }
     atk_strength
 }

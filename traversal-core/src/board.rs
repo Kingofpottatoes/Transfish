@@ -66,12 +66,12 @@ impl Board {
         self.heights[start].abs_diff(self.heights[end]) + 1
     }
 }
-pub fn offset(case:usize,dr:isize,dc:isize)->Option<usize>{
-    let row=row_of(case);
-    let col=col_of(case);
-    let new_row=row as isize+dr;
-    let new_col=col as isize+dc;
-    if new_col<0 || new_col >=SIZE as isize || new_row<0 || new_row>=SIZE as isize{
+pub fn offset(case: usize, dr: isize, dc: isize) -> Option<usize> {
+    let row = row_of(case);
+    let col = col_of(case);
+    let new_row = row as isize + dr;
+    let new_col = col as isize + dc;
+    if new_col < 0 || new_col >= SIZE as isize || new_row < 0 || new_row >= SIZE as isize {
         return None;
     }
     Some(square(new_row as usize, new_col as usize))
