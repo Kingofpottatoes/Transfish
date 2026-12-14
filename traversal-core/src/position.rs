@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 use crate::{
     board::{Board, NUM_SQUARE, SIZE, square},
     pieces::{
@@ -111,11 +113,10 @@ impl Position {
         self.move_count += 1
     }
     pub fn result(&self) -> Option<Outcome> {
-        if !self.first_finished.is_none() {
-            let piece = self.first_finished.unwrap();
-            if piece.kind == Sentinel {
-                return Some(Outcome::Win(piece.owner));
-            }
+        if let Some(piece) = self.first_finished
+            && piece.kind == Sentinel
+        {
+            return Some(Outcome::Win(piece.owner));
         }
         if self.finished >= 2 {
             if self.scores[0] > self.scores[1] {
@@ -145,8 +146,36 @@ impl Position {
     }
 }
 
+pub fn get_symbol(piece: Piece) -> char {
+    let c = match piece.kind {
+        PieceKind::Explorer => 'E',
+        PieceKind::Vanguard => 'V',
+        PieceKind::Sentinel => 'S',
+    };
+    match piece.owner {
+        Player::One => c.to_ascii_uppercase(),
+        Player::Two => c.to_ascii_lowercase(),
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
     Step { piece: u8, to: usize },
     Finish { piece: u8 },
+}
+
+impl Display for Position {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for i in (0..10).rev() {
+            for j in 0..10 {
+                let piece_c = match self.piece_at(square(i, j)) {
+                    Some(piece) => get_symbol(piece),
+                    None => '.',
+                };
+                write!(f, "{}{} ", self.board.height(square(i, j)), piece_c)?;
+            }
+            writeln!(f)?;
+        }
+        Ok(())
+    }
 }
