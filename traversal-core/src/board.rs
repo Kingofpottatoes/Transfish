@@ -1,3 +1,4 @@
+
 pub const SIZE: usize = 10;
 pub const NUM_SQUARE: usize = SIZE * SIZE;
 
@@ -64,6 +65,27 @@ impl Board {
     /// doest verify if the two square are neighbors
     pub fn step_cost(&self, start: usize, end: usize) -> u8 {
         self.heights[start].abs_diff(self.heights[end]) + 1
+    }
+    ///no height constraint
+    pub fn parse(txt:&str)->Board{
+        let lines=txt.lines().filter(|&line| !line.trim().is_empty()).collect::<Vec<&str>>();
+        assert_eq!(lines.len(),SIZE,"wrong format, your board should have {SIZE} lines");
+        let mut heights=[0u8; NUM_SQUARE];
+        for (i,&line) in lines.iter().enumerate(){
+            let line_heights=line.split_whitespace().map(|c| c.parse::<u8>().expect("unparsable height")).collect::<Vec<u8>>();
+            assert_eq!(line.len(),SIZE,"wrong format, your board should have {SIZE} columns");
+            for (j,&h) in line_heights.iter().enumerate(){
+                heights[square(SIZE - 1 - i, j)]=h;
+            }
+        }
+        Board { heights: heights }
+    }
+    pub fn square_to_str(square:usize)->String{
+        let column=col_of(square);
+        let row=row_of(square);
+        let column_letter=(b'a' + column as u8) as char;
+        format!("{column_letter}{row}")
+
     }
 }
 pub fn offset(case: usize, dr: isize, dc: isize) -> Option<usize> {
