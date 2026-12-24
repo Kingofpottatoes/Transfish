@@ -99,15 +99,17 @@ impl Board {
         let column_letter = (b'a' + column as u8) as char;
         format!("{column_letter}{row}")
     }
-    pub fn parse_square(text:&str)->Option<usize>{
-        if text.len()!=2{return None;}
-        let mut chars = text.chars();
-        let col_char=chars.next().unwrap();
-        let row_char=chars.next().unwrap();
-        if !('a'..='j').contains(&col_char){
+    pub fn parse_square(text: &str) -> Option<usize> {
+        if text.len() != 2 {
             return None;
         }
-        let col=col_char as u8 -b'a';
+        let mut chars = text.chars();
+        let col_char = chars.next().unwrap();
+        let row_char = chars.next().unwrap();
+        if !('a'..='j').contains(&col_char) {
+            return None;
+        }
+        let col = col_char as u8 - b'a';
         Some(square(row_char.to_digit(10)? as usize, col as usize))
     }
 }
