@@ -223,15 +223,15 @@ impl Display for Position {
             }
             writeln!(f)?;
         }
-        write!(f,"--|-")?;
-        for _ in 0..SIZE{
-            write!(f,"---")?;
+        write!(f, "--|-")?;
+        for _ in 0..SIZE {
+            write!(f, "---")?;
         }
         writeln!(f)?;
-        write!(f,"  |")?;
-        for j in 0..SIZE{
-            let col_letter=(b'a' + j as u8) as char;
-            write!(f," {col_letter} ")?;
+        write!(f, "  |")?;
+        for j in 0..SIZE {
+            let col_letter = (b'a' + j as u8) as char;
+            write!(f, " {col_letter} ")?;
         }
         writeln!(f)?;
         Ok(())
