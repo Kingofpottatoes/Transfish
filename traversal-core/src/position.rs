@@ -1,4 +1,4 @@
-use std::{fmt::Display};
+use std::fmt::Display;
 
 use crate::{
     board::{Board, NUM_SQUARE, SIZE, square},
@@ -62,11 +62,11 @@ impl Position {
             move_count: 0,
         }
     }
-    pub fn empty(board: Board)->Position{
+    pub fn empty(board: Board) -> Position {
         Position {
             board,
-            pieces:[None; 12],
-            occupancy:[None; NUM_SQUARE],
+            pieces: [None; 12],
+            occupancy: [None; NUM_SQUARE],
             side_to_move: Player::One,
             scores: [0, 0],
             finished: 0,
@@ -74,12 +74,16 @@ impl Position {
             move_count: 0,
         }
     }
-    pub fn place(&mut self,kind:PieceKind,owner:Player,square: usize){
-        assert!(self.occupancy[square].is_none(),"square is occupied");
-        for (i,piece) in self.pieces.iter_mut().enumerate(){
-            if piece.is_none(){
-                *piece=Some(Piece { kind, owner, square });
-                self.occupancy[square]=Some(i as u8);
+    pub fn place(&mut self, kind: PieceKind, owner: Player, square: usize) {
+        assert!(self.occupancy[square].is_none(), "square is occupied");
+        for (i, piece) in self.pieces.iter_mut().enumerate() {
+            if piece.is_none() {
+                *piece = Some(Piece {
+                    kind,
+                    owner,
+                    square,
+                });
+                self.occupancy[square] = Some(i as u8);
                 return;
             }
         }

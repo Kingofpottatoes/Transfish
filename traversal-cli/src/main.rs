@@ -1,5 +1,7 @@
 use traversal_core::{
-    board::{Board, NUM_SQUARE}, perft::perft, position::Position,
+    board::{Board, NUM_SQUARE},
+    perft::perft,
+    position::Position,
 };
 
 fn main() {
@@ -7,7 +9,7 @@ fn main() {
     let board = Board::new(heights);
     let pos = Position::new(board);
     println!("{pos}");
-    for i in 0..5{
-        println!("moves:{}",perft(&pos, i))
+    for i in 0..5 {
+        println!("moves:{}", perft(&pos, i))
     }
 }
