@@ -169,4 +169,3 @@ Checked after every move, in this order:
 
 - **Heights**: minimum and maximum value of a square's height?
 - **No legal move**: can a player pass? What happens if a player has no legal move?
-- **Explorer leap**: can it jump **over** a piece? Can it **capture** (land on an enemy)?
