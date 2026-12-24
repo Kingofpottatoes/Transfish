@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 traversal-core = { path = "../traversal-core"}
+transfish = { path = "../transfish"}

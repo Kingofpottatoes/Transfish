@@ -1,3 +1,4 @@
+use transfish::search::best_move;
 use traversal_core::{board::Board, movegen::generate_moves, position::Position};
 
 fn main() {
@@ -7,12 +8,7 @@ fn main() {
     while pos.result().is_none() {
         println!("{pos}");
         println!("Player {:#?} turn to play", pos.side_to_move());
-        let mut input = String::new();
-        std::io::stdin()
-            .read_line(&mut input)
-            .expect("faile to read the mv");
-        let mv = input.trim();
-        let mv = pos.parse_move(mv);
+        let mv = best_move(&pos, 2);
         if mv.is_none() {
             println!("unparsable move, mistyped ?");
         }

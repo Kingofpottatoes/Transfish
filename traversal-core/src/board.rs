@@ -83,7 +83,7 @@ impl Board {
                 .map(|c| c.parse::<u8>().expect("unparsable height"))
                 .collect::<Vec<u8>>();
             assert_eq!(
-                line.len(),
+                line_heights.len(),
                 SIZE,
                 "wrong format, your board should have {SIZE} columns"
             );
