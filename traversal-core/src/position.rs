@@ -95,6 +95,12 @@ impl Position {
             None => None,
         }
     }
+    pub fn piece_index_at(&self,square: usize)-> Option<u8>{
+        match self.occupancy[square] {
+            Some(indice) => Some(indice),
+            None => None,
+        }
+    }
     pub fn board(&self) -> &Board {
         &self.board
     }
@@ -138,6 +144,17 @@ impl Position {
         }
         self.side_to_move = self.side_to_move.opponent();
         self.move_count += 1
+    }
+    pub fn parse_move(&self, text: &str) -> Option<Move>{
+        let mut txt=text.split_whitespace();
+        let start=txt.next()?;
+        let end=txt.next()?;
+        let start_square=Board::parse_square(start)?;
+        if end=="out"{
+            return Some(Move::Finish { piece: self.piece_index_at(start_square)?});
+        }
+        let end_square=Board::parse_square(end)?;
+        Some(Move::Step { piece: self.piece_index_at(start_square)?, to: end_square})
     }
     pub fn result(&self) -> Option<Outcome> {
         if let Some(piece) = self.first_finished
