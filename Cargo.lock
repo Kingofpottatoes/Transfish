@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "transfish"
+version = "0.1.0"
+dependencies = [
+ "traversal-core",
+]
+
+[[package]]
 name = "traversal-cli"
 version = "0.1.0"
 dependencies = [

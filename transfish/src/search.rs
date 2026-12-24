@@ -1,0 +1,48 @@
+use traversal_core::{movegen::generate_moves, position::{Move, Position}};
+
+use crate::eval::evaluate;
+
+const INF: i32 = 1_000_000;
+
+
+pub fn negamax(pos:&Position,depth:usize)->i32{
+    if depth==0{
+        return evaluate(pos);
+    }
+    if pos.result().is_some(){
+        return evaluate(pos);
+    }
+    let mut max_score=-INF;
+    let moves=generate_moves(pos);
+    if moves.is_empty(){
+        return evaluate(pos);
+    }
+    for &mv in moves.iter(){
+        let mut next_pos=*pos;
+        next_pos.apply_move(mv);
+        let after_opponent=-negamax(&next_pos, depth-1);
+        if after_opponent>max_score{
+            max_score=after_opponent;
+        }
+    }
+    max_score
+}
+
+pub fn best_move(pos:&Position,depth:usize)->Option<Move>{
+    if depth==0 || pos.result().is_some(){
+        return None
+    }
+    let mut max_score=-INF;
+    let moves=generate_moves(pos);
+    let mut best_mv=None;
+    for &mv in moves.iter(){
+        let mut next_pos=*pos;
+        next_pos.apply_move(mv);
+        let after_opponent=-negamax(&next_pos, depth-1);
+        if after_opponent>max_score{
+            max_score=after_opponent;
+            best_mv=Some(mv);
+        }
+    }
+    best_mv
+}
