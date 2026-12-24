@@ -1,6 +1,4 @@
-use traversal_core::{
-    board::{Board}, movegen::generate_moves, position::Position,
-};
+use traversal_core::{board::Board, movegen::generate_moves, position::Position};
 
 fn main() {
     let heights = std::fs::read_to_string("boards/flat.txt").unwrap();
@@ -14,17 +12,17 @@ fn main() {
             .read_line(&mut input)
             .expect("faile to read the mv");
         let mv = input.trim();
-        let mv=pos.parse_move(mv);
+        let mv = pos.parse_move(mv);
         if mv.is_none() {
             println!("unparsable move, mistyped ?");
         }
-        let mv=mv.unwrap();
-        if !generate_moves(&pos).contains(&mv){
+        let mv = mv.unwrap();
+        if !generate_moves(&pos).contains(&mv) {
             println!("IMPOSSIBLE MOVE");
             continue;
         }
         pos.apply_move(mv);
     }
-    let winner=pos.result().unwrap();
-    println!("{:?}",winner);
+    let winner = pos.result().unwrap();
+    println!("{:?}", winner);
 }

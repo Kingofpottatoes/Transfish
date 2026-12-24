@@ -110,6 +110,12 @@ impl Position {
     pub fn pieces(&self) -> [Option<Piece>; 12] {
         self.pieces
     }
+    pub fn score(&self, player: Player) -> u8 {
+        match player {
+            Player::One => self.scores[0],
+            Player::Two => self.scores[1],
+        }
+    }
     pub fn apply_move(&mut self, mv: Move) {
         match mv {
             Move::Step { piece, to } => {

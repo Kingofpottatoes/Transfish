@@ -1,3 +1,5 @@
+use crate::board::SIZE;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Player {
     One,
@@ -13,7 +15,7 @@ impl Player {
     }
     pub fn goal_row(self) -> usize {
         match self {
-            Player::One => 9,
+            Player::One => SIZE - 1,
             Player::Two => 0,
         }
     }
