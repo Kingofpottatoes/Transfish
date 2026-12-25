@@ -1,5 +1,5 @@
 use transfish::search::best_move;
-use traversal_core::{board::Board, movegen::generate_moves, position::Position};
+use traversal_core::{board::Board, movegen::generate_moves, pieces::Player, position::Position};
 
 fn main() {
     let heights = std::fs::read_to_string("boards/flat.txt").unwrap();
@@ -8,7 +8,7 @@ fn main() {
     while pos.result().is_none() {
         println!("{pos}");
         println!("Player {:#?} turn to play", pos.side_to_move());
-        let mv = best_move(&pos, 2);
+        let mv = best_move(&pos, 3);
         if mv.is_none() {
             println!("unparsable move, mistyped ?");
         }
@@ -17,8 +17,14 @@ fn main() {
             println!("IMPOSSIBLE MOVE");
             continue;
         }
+        println!("{}", pos.move_to_str(mv));
         pos.apply_move(mv);
     }
     let winner = pos.result().unwrap();
     println!("{:?}", winner);
+    println!(
+        "p1:{}, p2:{}",
+        pos.score(Player::One),
+        pos.score(Player::Two)
+    );
 }

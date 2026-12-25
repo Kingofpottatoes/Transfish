@@ -164,6 +164,25 @@ impl Position {
             to: end_square,
         })
     }
+    pub fn move_to_str(&self, mv: Move) -> String {
+        match mv {
+            Move::Step { piece, to } => {
+                let piece = self.piece(piece as usize).expect("no piece to move");
+                let piece_char = get_symbol(piece);
+                let start = piece.square;
+                let start_chr = Board::square_to_str(start);
+                let end_str = Board::square_to_str(to);
+                format!("{piece_char}{start_chr} -> {end_str}")
+            }
+            Move::Finish { piece } => {
+                let piece = self.piece(piece as usize).expect("no piece to move");
+                let piece_char = get_symbol(piece);
+                let start = piece.square;
+                let start_chr = Board::square_to_str(start);
+                format!("{piece_char}{start_chr} -> out")
+            }
+        }
+    }
     pub fn result(&self) -> Option<Outcome> {
         if let Some(piece) = self.first_finished
             && piece.kind == Sentinel
