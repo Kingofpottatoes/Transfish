@@ -7,7 +7,7 @@ use crate::eval::evaluate;
 
 const INF: i32 = 1_000_000;
 
-pub fn negamax(pos: &Position, depth: usize) -> i32 {
+pub fn negamax(pos: &Position, depth: usize,mut alpha:i32,beta:i32) -> i32 {
     if depth == 0 {
         return evaluate(pos);
     }
@@ -22,9 +22,15 @@ pub fn negamax(pos: &Position, depth: usize) -> i32 {
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, depth - 1);
+        let after_opponent = -negamax(&next_pos, depth - 1,-beta,-alpha);
         if after_opponent > max_score {
             max_score = after_opponent;
+        }
+        if max_score>alpha{
+            alpha=max_score;
+        }
+        if alpha>=beta{
+            break;
         }
     }
     max_score
@@ -37,13 +43,17 @@ pub fn best_move(pos: &Position, depth: usize) -> Option<Move> {
     let mut max_score = -INF;
     let moves = generate_moves(pos);
     let mut best_mv = None;
+    let mut alpha=-INF;
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, depth - 1);
+        let after_opponent = -negamax(&next_pos, depth - 1, -INF, -alpha);
         if after_opponent > max_score {
             max_score = after_opponent;
             best_mv = Some(mv);
+        }
+        if max_score>alpha{
+            alpha=max_score;
         }
     }
     best_mv
