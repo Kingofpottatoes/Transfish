@@ -2,7 +2,7 @@ use transfish::search::best_move;
 use traversal_core::{board::Board, movegen::generate_moves, pieces::Player, position::Position};
 
 fn main() {
-    let heights = std::fs::read_to_string("boards/flat.txt").unwrap();
+    let heights = std::fs::read_to_string("boards/dunes.txt").unwrap();
     let board = Board::parse(&heights);
     let mut pos = Position::new(board);
     while pos.result().is_none() {

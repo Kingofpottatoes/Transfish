@@ -9,11 +9,20 @@ use crate::eval::evaluate;
 
 const INF: i32 = 1_000_000;
 
-pub fn negamax(pos: &Position, depth: usize, mut alpha: i32, beta: i32) -> i32 {
-    if depth == 0 {
-        return evaluate(pos);
-    }
+pub fn negamax(pos: &Position, depth: usize, mut alpha: i32, beta: i32,ply:usize) -> i32 {
     if pos.result().is_some() {
+        let score=evaluate(pos);
+        if score>0{
+            return score-ply as i32;
+        }
+        else if score<0{
+            return score+ply as i32;
+        }
+        else {
+            return score;
+        }
+    }
+    if depth == 0 {
         return evaluate(pos);
     }
     let mut max_score = -INF;
@@ -25,7 +34,7 @@ pub fn negamax(pos: &Position, depth: usize, mut alpha: i32, beta: i32) -> i32 {
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, depth - 1, -beta, -alpha);
+        let after_opponent = -negamax(&next_pos, depth - 1, -beta, -alpha,ply+1);
         if after_opponent > max_score {
             max_score = after_opponent;
         }
@@ -51,7 +60,7 @@ pub fn best_move(pos: &Position, depth: usize) -> Option<Move> {
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, depth - 1, -INF, -alpha);
+        let after_opponent = -negamax(&next_pos, depth - 1, -INF, -alpha,1);
         if after_opponent > max_score {
             max_score = after_opponent;
             best_mv = Some(mv);
