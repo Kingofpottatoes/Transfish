@@ -8,7 +8,7 @@ fn main() {
     while pos.result().is_none() {
         println!("{pos}");
         println!("Player {:#?} turn to play", pos.side_to_move());
-        let mv = best_move(&pos, 4);
+        let mv = best_move(&pos, 5);
         if mv.is_none() {
             println!("unparsable move, mistyped ?");
         }

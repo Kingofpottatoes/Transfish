@@ -1,3 +1,5 @@
+use std::cmp::Reverse;
+
 use traversal_core::{
     movegen::generate_moves,
     position::{Move, Position},
@@ -7,7 +9,7 @@ use crate::eval::evaluate;
 
 const INF: i32 = 1_000_000;
 
-pub fn negamax(pos: &Position, depth: usize,mut alpha:i32,beta:i32) -> i32 {
+pub fn negamax(pos: &Position, depth: usize, mut alpha: i32, beta: i32) -> i32 {
     if depth == 0 {
         return evaluate(pos);
     }
@@ -15,21 +17,22 @@ pub fn negamax(pos: &Position, depth: usize,mut alpha:i32,beta:i32) -> i32 {
         return evaluate(pos);
     }
     let mut max_score = -INF;
-    let moves = generate_moves(pos);
+    let mut moves = generate_moves(pos);
+    moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
     if moves.is_empty() {
         return evaluate(pos);
     }
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, depth - 1,-beta,-alpha);
+        let after_opponent = -negamax(&next_pos, depth - 1, -beta, -alpha);
         if after_opponent > max_score {
             max_score = after_opponent;
         }
-        if max_score>alpha{
-            alpha=max_score;
+        if max_score > alpha {
+            alpha = max_score;
         }
-        if alpha>=beta{
+        if alpha >= beta {
             break;
         }
     }
@@ -41,9 +44,10 @@ pub fn best_move(pos: &Position, depth: usize) -> Option<Move> {
         return None;
     }
     let mut max_score = -INF;
-    let moves = generate_moves(pos);
+    let mut moves = generate_moves(pos);
+    moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
     let mut best_mv = None;
-    let mut alpha=-INF;
+    let mut alpha = -INF;
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
@@ -52,9 +56,25 @@ pub fn best_move(pos: &Position, depth: usize) -> Option<Move> {
             max_score = after_opponent;
             best_mv = Some(mv);
         }
-        if max_score>alpha{
-            alpha=max_score;
+        if max_score > alpha {
+            alpha = max_score;
         }
     }
     best_mv
+}
+
+pub fn move_priority(pos: &Position, mv: Move) -> i32 {
+    match mv {
+        Move::Finish { piece } => {
+            let piece = pos.piece(piece as usize).expect("no piece to move");
+            piece.kind.strength() as i32 * 100
+        }
+        Move::Step { piece: _, to } => {
+            if let Some(piece) = pos.piece_at(to) {
+                piece.kind.strength() as i32 * 20
+            } else {
+                1
+            }
+        }
+    }
 }
