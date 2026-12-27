@@ -2,12 +2,17 @@ use traversal_core::{
     board::Board,
     movegen::generate_moves,
     pieces::Player,
-    position::{Move, Outcome, Position},
+    position::{
+        Move,
+        Outcome::{self, Win},
+        Position,
+    },
     terrain::generate_rdm_height,
 };
 
 #[derive(Clone, Copy, Debug)]
 pub struct MatchResult {
+    first_player_win: usize,
     win: usize,
     loss: usize,
     draw: usize,
@@ -15,6 +20,7 @@ pub struct MatchResult {
 impl MatchResult {
     pub fn new() -> MatchResult {
         MatchResult {
+            first_player_win: 0,
             win: 0,
             loss: 0,
             draw: 0,
@@ -27,6 +33,9 @@ impl MatchResult {
             self.loss += 1;
         } else {
             self.draw += 1;
+        }
+        if outcome == Win(Player::One) {
+            self.first_player_win += 1;
         }
     }
     pub fn score(&self) -> f32 {
@@ -82,4 +91,35 @@ pub fn run_match(
     }
     println!("{:?}", match_results);
     match_results.score()
+}
+
+pub fn count_move_differences(
+    board: Board,
+    bot1: impl Fn(&Position) -> Option<Move>,
+    bot2: impl Fn(&Position) -> Option<Move>,
+) -> (usize, usize) {
+    let mut pos = Position::new(board);
+    let mut diff = 0;
+    let mut comparaison = 0;
+    let mut i = 0;
+    while pos.result().is_none() {
+        let mv = if i % 2 == 0 { bot1(&pos) } else { bot2(&pos) };
+        if i % 2 == 1 {
+            let ref_mv = bot1(&pos);
+            comparaison += 1;
+            if mv != ref_mv {
+                diff += 1;
+            }
+        }
+        if mv.is_none() {
+            break;
+        }
+        let mv = mv.unwrap();
+        if !generate_moves(&pos).contains(&mv) {
+            panic!("impossible move played {}", pos.move_to_str(mv))
+        }
+        pos.apply_move(mv);
+        i += 1;
+    }
+    (diff, comparaison)
 }
