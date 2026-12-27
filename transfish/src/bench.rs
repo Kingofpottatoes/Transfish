@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use traversal_core::{
     board::Board,
     movegen::generate_moves,
@@ -54,6 +56,7 @@ pub fn play_game(
     bot1: impl Fn(&Position) -> Option<Move>,
     bot2: impl Fn(&Position) -> Option<Move>,
 ) -> Outcome {
+    let start=Instant::now();
     let mut pos = Position::new(board);
     let mut i = 0;
     while pos.result().is_none() {
@@ -72,6 +75,7 @@ pub fn play_game(
         pos.apply_move(mv);
         i += 1;
     }
+    println!("{:?}",start.elapsed());
     pos.result().unwrap()
 }
 
@@ -83,10 +87,13 @@ pub fn run_match(
 ) -> f32 {
     let mut match_results = MatchResult::new();
     for i in 0..n_board {
+        println!("{i}");
         let board = generate_rdm_height(seed + i as u64);
         let outcome = play_game(board, &bot1, &bot2);
+        println!("{:?}",outcome);
         match_results.update(outcome, Player::One);
         let outcome = play_game(board, &bot2, &bot1);
+        println!("{:?}",outcome);
         match_results.update(outcome, Player::Two);
     }
     println!("{:?}", match_results);

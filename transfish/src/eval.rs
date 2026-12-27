@@ -5,8 +5,11 @@ use traversal_core::{
 
 const SCORE_RATE: i32 = 200;
 const DISTANCE_RATE: i32 = 10;
+const DISTANCE_RATE_V3: i32 = 3;
 const MATERIAL_RATE: i32 = 50;
 const SENTINEL_RATE: i32 = 30;
+const MAX_DISTANCE: i32 = 30;
+
 
 pub fn evaluate(pos: &Position) -> i32 {
     let player = pos.side_to_move();
@@ -123,28 +126,32 @@ pub fn evaluatev3(pos: &Position) -> i32 {
         let piece = piece.unwrap();
         let owner = piece.owner;
         if player == owner {
-            score -= DISTANCE_RATE
+            score += DISTANCE_RATE_V3
                 * piece.kind.strength() as i32
-                * my_goal_cost[piece.square] as i32;
+                * (MAX_DISTANCE-my_goal_cost[piece.square] as i32).max(0);
             score += MATERIAL_RATE * piece.kind.strength() as i32;
-            if piece.kind == PieceKind::Sentinel && my_sentinel_progress!=i32::MAX{
+            if piece.kind == PieceKind::Sentinel {
                 let sentinel_progress =my_goal_cost[piece.square] as i32;
                 my_sentinel_progress = my_sentinel_progress.min(sentinel_progress);
             }
         } else {
-            score += DISTANCE_RATE
+            score -= DISTANCE_RATE_V3
                 * piece.kind.strength() as i32
-                * opponent_goal_cost[piece.square] as i32;
+                * (MAX_DISTANCE-opponent_goal_cost[piece.square] as i32).max(0);
             score -= MATERIAL_RATE * piece.kind.strength() as i32;
-            if piece.kind == PieceKind::Sentinel && opponent_sentinel_progress!=i32::MAX{
+            if piece.kind == PieceKind::Sentinel {
                 let sentinel_progress =opponent_goal_cost[piece.square] as i32;
                 opponent_sentinel_progress = opponent_sentinel_progress.min(sentinel_progress);
             }
         }
     }
     if pos.score(player) == 0 && pos.score(player.opponent()) == 0 {
-        score -= SENTINEL_RATE * my_sentinel_progress;
-        score += SENTINEL_RATE * opponent_sentinel_progress;
+        if my_sentinel_progress!=i32::MAX{
+            score += SENTINEL_RATE * (MAX_DISTANCE-my_sentinel_progress as i32).max(0);
+        }
+        if opponent_sentinel_progress!=i32::MAX{
+            score -= SENTINEL_RATE * (MAX_DISTANCE-opponent_sentinel_progress as i32).max(0);
+        }
     }
     score
 }
