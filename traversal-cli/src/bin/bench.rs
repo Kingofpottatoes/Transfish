@@ -7,7 +7,12 @@ fn main() {
     let bot1 = |pos: &Position| best_move(pos, &|pos| evaluate(pos), 4);
     let bot2 = |pos: &Position| best_move(pos, &|pos| evaluatev2(pos), 4);
     let score = run_match(0, 50, bot1, bot2);
-    let (diff,comp)=count_move_differences(generate_rdm_height(0), bot1, bot2);
+    let (mut diff,mut comp)=(0,0);
+    for i in 0..10{
+        let (diffi,compi)=count_move_differences(generate_rdm_height(i), bot1, bot2);
+        diff+=diffi;
+        comp+=compi;
+    }
     let ratio=diff as f32/comp as f32;
-    println!("score:{score:?} move diff: {ratio}")
+    println!("score:{score:?} move diff: {ratio} comp :{comp}")
 }

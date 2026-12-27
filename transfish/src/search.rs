@@ -5,20 +5,18 @@ use traversal_core::{
     position::{Move, Position},
 };
 
-use crate::eval::evaluate;
-
 const INF: i32 = 1_000_000;
 
 pub fn negamax(
     pos: &Position,
-    _eval: &impl Fn(&Position) -> i32,
+    eval: &impl Fn(&Position) -> i32,
     depth: usize,
     mut alpha: i32,
     beta: i32,
     ply: usize,
 ) -> i32 {
     if pos.result().is_some() {
-        let score = evaluate(pos);
+        let score = eval(pos);
         if score > 0 {
             return score - ply as i32;
         } else if score < 0 {
@@ -28,18 +26,18 @@ pub fn negamax(
         }
     }
     if depth == 0 {
-        return evaluate(pos);
+        return eval(pos);
     }
     let mut max_score = -INF;
     let mut moves = generate_moves(pos);
     moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
     if moves.is_empty() {
-        return evaluate(pos);
+        return eval(pos);
     }
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, _eval, depth - 1, -beta, -alpha, ply + 1);
+        let after_opponent = -negamax(&next_pos, eval, depth - 1, -beta, -alpha, ply + 1);
         if after_opponent > max_score {
             max_score = after_opponent;
         }
