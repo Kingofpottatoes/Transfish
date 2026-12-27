@@ -173,3 +173,5 @@ pub fn attack_strength(pos: &Position, atk_square: usize, def_square: usize, pat
     }
     atk_strength
 }
+
+

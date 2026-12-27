@@ -1,3 +1,7 @@
+use std::{cmp::Reverse, collections::BinaryHeap};
+
+use crate::{position::Position};
+const BLOCK_PENALTY:u16 = 2;
 pub const SIZE: usize = 10;
 pub const NUM_SQUARE: usize = SIZE * SIZE;
 
@@ -55,6 +59,7 @@ impl Board {
                 );
             }
         }
+
         Board { heights }
     }
     pub fn height(&self, square: usize) -> u8 {
@@ -122,4 +127,40 @@ pub fn offset(case: usize, dr: isize, dc: isize) -> Option<usize> {
         return None;
     }
     Some(square(new_row as usize, new_col as usize))
+}
+
+pub fn goal_distance(pos:&Position,goal_row:usize)-> [u16; NUM_SQUARE]{
+    let mut costs = [u16::MAX; NUM_SQUARE];
+    let board=pos.board();
+    let mut map=BinaryHeap::new();
+    for i in 0..SIZE{
+        let out=square(goal_row, i);
+        map.push(Reverse((0,out)));
+        costs[out]=0;
+    }
+    while let Some(Reverse((cost,square)))=map.pop() {
+        if cost > costs[square] { continue; }
+        let occupation = pos.piece_at(square);
+        let occupation_cost=match occupation {
+            None => {
+                0
+            }
+            Some(_) => {
+                BLOCK_PENALTY
+            }
+        };
+        for neighbor in neighbors(square) {
+            if neighbor.is_none() {
+                continue;
+            }
+            let neighbor = neighbor.unwrap();
+            let new_cost = cost+occupation_cost + board.step_cost(square, neighbor) as u16;
+            if new_cost<costs[neighbor]{
+                costs[neighbor]=new_cost;
+                map.push(Reverse((new_cost,neighbor)));
+            }
+
+        }
+    }
+    costs
 }
