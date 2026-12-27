@@ -1,4 +1,4 @@
-use transfish::search::best_move;
+use transfish::{eval::evaluate, search::best_move};
 use traversal_core::{board::Board, movegen::generate_moves, pieces::Player, position::Position};
 
 fn main() {
@@ -8,7 +8,7 @@ fn main() {
     while pos.result().is_none() {
         println!("{pos}");
         println!("Player {:#?} turn to play", pos.side_to_move());
-        let mv = best_move(&pos, 5);
+        let mv = best_move(&pos, &|pos| evaluate(pos), 5);
         if mv.is_none() {
             println!("unparsable move, mistyped ?");
         }

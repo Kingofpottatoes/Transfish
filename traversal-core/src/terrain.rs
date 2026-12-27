@@ -1,6 +1,6 @@
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 
-use crate::board::{Board, SIZE, col_of, neighbors, row_of};
+use crate::board::{Board, SIZE, col_of, neighbors, row_of, square};
 
 pub fn generate_rdm_height(seed: u64) -> Board {
     let mut rng = StdRng::seed_from_u64(seed);
@@ -35,6 +35,15 @@ pub fn generate_rdm_height(seed: u64) -> Board {
             }
         }
     }
+    make_symmetric(&mut heights);
     let heights_u8 = heights.map(|v| v.max(0) as u8);
     Board::new(heights_u8)
+}
+
+pub fn make_symmetric(heights: &mut [i32; SIZE * SIZE]) {
+    for r in 0..SIZE / 2 {
+        for c in 0..SIZE {
+            heights[square(r, c)] = heights[square(SIZE - 1 - r, c)];
+        }
+    }
 }
