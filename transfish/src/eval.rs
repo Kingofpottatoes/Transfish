@@ -1,6 +1,6 @@
 
 use traversal_core::{
-    board::{goal_distance, row_of}, pieces::PieceKind, position::{Outcome, Position},
+    board::{row_of}, pieces::{PieceKind, Player}, position::{Outcome, Position},
 };
 
 const SCORE_RATE: i32 = 200;
@@ -100,9 +100,9 @@ pub fn evaluatev2(pos: &Position) -> i32 {
 }
 
 pub fn evaluatev3(pos: &Position) -> i32 {
-    let my_goal_cost=goal_distance(pos, pos.side_to_move().goal_row());
-    let opponent_goal_cost=goal_distance(pos, pos.side_to_move().opponent().goal_row());
     let player = pos.side_to_move();
+    let my_goal_cost=if player==Player::One{pos.board().p1_goal_cost()} else {pos.board().p2_goal_cost()};
+    let opponent_goal_cost=if player.opponent()==Player::Two{pos.board().p2_goal_cost()} else {pos.board().p1_goal_cost()};
     let mut score = 0;
     if let Some(result) = pos.result() {
         return match result {

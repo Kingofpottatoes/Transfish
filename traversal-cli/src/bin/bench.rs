@@ -4,8 +4,8 @@ use transfish::{
 use traversal_core::{position::Position, terrain::generate_rdm_height};
 
 fn main() {
-    let bot1 = |pos: &Position| best_move(pos, &|pos| evaluatev2(pos), 4);
-    let bot2 = |pos: &Position| best_move(pos, &|pos| evaluatev2(pos), 4);
+    let bot1 = |pos: &Position| best_move(pos, &|pos| evaluatev2(pos), 5);
+    let bot2 = |pos: &Position| best_move(pos, &|pos| evaluatev3(pos), 4);
     let score = run_match(0, 25, bot1, bot2);
     let (mut diff,mut comp)=(0,0);
     for i in 0..10{

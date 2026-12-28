@@ -1,6 +1,5 @@
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-use crate::{position::Position};
 const BLOCK_PENALTY:u16 = 2;
 pub const SIZE: usize = 10;
 pub const NUM_SQUARE: usize = SIZE * SIZE;
@@ -47,6 +46,8 @@ pub fn neighbors(square: usize) -> [Option<usize>; 4] {
 #[derive(Clone, Copy, Debug)]
 pub struct Board {
     heights: [u8; NUM_SQUARE],
+    p1_goal_cost:[u16; NUM_SQUARE],
+    p2_goal_cost:[u16; NUM_SQUARE],
 }
 
 impl Board {
@@ -59,11 +60,22 @@ impl Board {
                 );
             }
         }
+        let p1_goal_cost=[0;NUM_SQUARE];
+        let p2_goal_cost=[0;NUM_SQUARE];
 
-        Board { heights }
+        let tmp_board=Board { heights, p1_goal_cost, p2_goal_cost };
+        let p1_goal_cost=goal_distance(tmp_board, SIZE-1, |_| false);
+        let p2_goal_cost=goal_distance(tmp_board, 0, |_| false);
+        Board { heights, p1_goal_cost, p2_goal_cost }
     }
     pub fn height(&self, square: usize) -> u8 {
         self.heights[square]
+    }
+    pub fn p1_goal_cost(&self)->[u16;NUM_SQUARE]{
+        self.p1_goal_cost
+    }
+    pub fn p2_goal_cost(&self)->[u16;NUM_SQUARE]{
+        self.p2_goal_cost
     }
     ///return the movement difference between 2 adjacent square
     /// doest verify if the two square are neighbors
@@ -96,7 +108,7 @@ impl Board {
                 heights[square(SIZE - 1 - i, j)] = h;
             }
         }
-        Board { heights }
+        Board::new(heights)
     }
     pub fn square_to_str(square: usize) -> String {
         let column = col_of(square);
@@ -129,9 +141,8 @@ pub fn offset(case: usize, dr: isize, dc: isize) -> Option<usize> {
     Some(square(new_row as usize, new_col as usize))
 }
 
-pub fn goal_distance(pos:&Position,goal_row:usize)-> [u16; NUM_SQUARE]{
+pub fn goal_distance(board:Board,goal_row:usize,occupation_check: impl Fn(usize) -> bool)-> [u16; NUM_SQUARE]{
     let mut costs = [u16::MAX; NUM_SQUARE];
-    let board=pos.board();
     let mut map=BinaryHeap::new();
     for i in 0..SIZE{
         let out=square(goal_row, i);
@@ -140,12 +151,12 @@ pub fn goal_distance(pos:&Position,goal_row:usize)-> [u16; NUM_SQUARE]{
     }
     while let Some(Reverse((cost,square)))=map.pop() {
         if cost > costs[square] { continue; }
-        let occupation = pos.piece_at(square);
+        let occupation = occupation_check(square);
         let occupation_cost=match occupation {
-            None => {
+            false => {
                 0
             }
-            Some(_) => {
+            true => {
                 BLOCK_PENALTY
             }
         };

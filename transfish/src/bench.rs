@@ -87,13 +87,10 @@ pub fn run_match(
 ) -> f32 {
     let mut match_results = MatchResult::new();
     for i in 0..n_board {
-        println!("{i}");
         let board = generate_rdm_height(seed + i as u64);
         let outcome = play_game(board, &bot1, &bot2);
-        println!("{:?}",outcome);
         match_results.update(outcome, Player::One);
         let outcome = play_game(board, &bot2, &bot1);
-        println!("{:?}",outcome);
         match_results.update(outcome, Player::Two);
     }
     println!("{:?}", match_results);
