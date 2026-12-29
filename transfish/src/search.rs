@@ -1,9 +1,11 @@
-use std::cmp::Reverse;
+use std::{cmp::Reverse};
 
 use traversal_core::{
     movegen::generate_moves,
     position::{Move, Position},
 };
+
+use crate::{tt::{Bound, TTEntry, TranspositionTable}, zobrist::Zobrist};
 
 const INF: i32 = 1_000_000;
 
@@ -14,6 +16,8 @@ pub fn negamax(
     mut alpha: i32,
     beta: i32,
     ply: usize,
+    tt:&mut TranspositionTable,
+    zobrist:&Zobrist,
 ) -> i32 {
     if pos.result().is_some() {
         let score = eval(pos);
@@ -28,6 +32,26 @@ pub fn negamax(
     if depth == 0 {
         return eval(pos);
     }
+    let hash = zobrist.hash(pos);
+    if let Some(entry)=tt.probe(hash){
+        if entry.depth>=depth{
+            match entry.bound {
+                Bound::Exact=> return entry.score,
+                Bound::Lower=> {
+                    if entry.score>=beta{
+                        return entry.score;
+                    }
+                },
+                Bound::Upper=>{
+                    if entry.score<=alpha{
+                        return entry.score;
+                    }
+                }
+            };
+        }
+    }
+    let alpha_origin=alpha;
+    let mut best_mv=None;
     let mut max_score = -INF;
     let mut moves = generate_moves(pos);
     moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
@@ -37,21 +61,32 @@ pub fn negamax(
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, eval, depth - 1, -beta, -alpha, ply + 1);
+        let after_opponent = -negamax(&next_pos, eval, depth - 1, -beta, -alpha, ply + 1,tt,zobrist);
         if after_opponent > max_score {
             max_score = after_opponent;
         }
         if max_score > alpha {
             alpha = max_score;
+            best_mv = Some(mv);
         }
         if alpha >= beta {
             break;
         }
     }
+    let bound=if max_score<=alpha_origin{
+        Bound::Upper
+    }else if max_score>=beta{
+        Bound::Lower
+    }
+    else {
+        Bound::Exact
+    };
+    tt.store(TTEntry { key: hash, depth, score: max_score, bound, best_move: best_mv });
     max_score
 }
 
-pub fn best_move(pos: &Position, eval: &impl Fn(&Position) -> i32, depth: usize) -> Option<Move> {
+pub fn best_move(pos: &Position, eval: &impl Fn(&Position) -> i32, depth: usize,tt:&mut TranspositionTable,
+    zobrist:&Zobrist) -> Option<Move> {
     if depth == 0 || pos.result().is_some() {
         return None;
     }
@@ -63,7 +98,7 @@ pub fn best_move(pos: &Position, eval: &impl Fn(&Position) -> i32, depth: usize)
     for &mv in moves.iter() {
         let mut next_pos = *pos;
         next_pos.apply_move(mv);
-        let after_opponent = -negamax(&next_pos, eval, depth - 1, -INF, -alpha, 1);
+        let after_opponent = -negamax(&next_pos, eval, depth - 1, -INF, -alpha, 1,tt,zobrist);
         if after_opponent > max_score {
             max_score = after_opponent;
             best_mv = Some(mv);
