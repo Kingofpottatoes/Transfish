@@ -56,7 +56,7 @@ pub fn play_game(
     bot1: impl Fn(&Position) -> Option<Move>,
     bot2: impl Fn(&Position) -> Option<Move>,
 ) -> Outcome {
-    let start=Instant::now();
+    let start = Instant::now();
     let mut pos = Position::new(board);
     let mut i = 0;
     while pos.result().is_none() {
@@ -75,7 +75,7 @@ pub fn play_game(
         pos.apply_move(mv);
         i += 1;
     }
-    println!("{:?}",start.elapsed());
+    println!("{:?}", start.elapsed());
     pos.result().unwrap()
 }
 

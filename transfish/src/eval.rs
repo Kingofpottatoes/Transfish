@@ -1,6 +1,7 @@
-
 use traversal_core::{
-    board::{row_of}, pieces::{PieceKind, Player}, position::{Outcome, Position},
+    board::row_of,
+    pieces::{PieceKind, Player},
+    position::{Outcome, Position},
 };
 
 const SCORE_RATE: i32 = 200;
@@ -9,7 +10,6 @@ const DISTANCE_RATE_V3: i32 = 3;
 const MATERIAL_RATE: i32 = 50;
 const SENTINEL_RATE: i32 = 30;
 const MAX_DISTANCE: i32 = 30;
-
 
 pub fn evaluate(pos: &Position) -> i32 {
     let player = pos.side_to_move();
@@ -101,8 +101,16 @@ pub fn evaluatev2(pos: &Position) -> i32 {
 
 pub fn evaluatev3(pos: &Position) -> i32 {
     let player = pos.side_to_move();
-    let my_goal_cost=if player==Player::One{pos.board().p1_goal_cost()} else {pos.board().p2_goal_cost()};
-    let opponent_goal_cost=if player.opponent()==Player::Two{pos.board().p2_goal_cost()} else {pos.board().p1_goal_cost()};
+    let my_goal_cost = if player == Player::One {
+        pos.board().p1_goal_cost()
+    } else {
+        pos.board().p2_goal_cost()
+    };
+    let opponent_goal_cost = if player.opponent() == Player::Two {
+        pos.board().p2_goal_cost()
+    } else {
+        pos.board().p1_goal_cost()
+    };
     let mut score = 0;
     if let Some(result) = pos.result() {
         return match result {
@@ -128,29 +136,29 @@ pub fn evaluatev3(pos: &Position) -> i32 {
         if player == owner {
             score += DISTANCE_RATE_V3
                 * piece.kind.strength() as i32
-                * (MAX_DISTANCE-my_goal_cost[piece.square] as i32).max(0);
+                * (MAX_DISTANCE - my_goal_cost[piece.square] as i32).max(0);
             score += MATERIAL_RATE * piece.kind.strength() as i32;
             if piece.kind == PieceKind::Sentinel {
-                let sentinel_progress =my_goal_cost[piece.square] as i32;
+                let sentinel_progress = my_goal_cost[piece.square] as i32;
                 my_sentinel_progress = my_sentinel_progress.min(sentinel_progress);
             }
         } else {
             score -= DISTANCE_RATE_V3
                 * piece.kind.strength() as i32
-                * (MAX_DISTANCE-opponent_goal_cost[piece.square] as i32).max(0);
+                * (MAX_DISTANCE - opponent_goal_cost[piece.square] as i32).max(0);
             score -= MATERIAL_RATE * piece.kind.strength() as i32;
             if piece.kind == PieceKind::Sentinel {
-                let sentinel_progress =opponent_goal_cost[piece.square] as i32;
+                let sentinel_progress = opponent_goal_cost[piece.square] as i32;
                 opponent_sentinel_progress = opponent_sentinel_progress.min(sentinel_progress);
             }
         }
     }
     if pos.score(player) == 0 && pos.score(player.opponent()) == 0 {
-        if my_sentinel_progress!=i32::MAX{
-            score += SENTINEL_RATE * (MAX_DISTANCE-my_sentinel_progress as i32).max(0);
+        if my_sentinel_progress != i32::MAX {
+            score += SENTINEL_RATE * (MAX_DISTANCE - my_sentinel_progress).max(0);
         }
-        if opponent_sentinel_progress!=i32::MAX{
-            score -= SENTINEL_RATE * (MAX_DISTANCE-opponent_sentinel_progress as i32).max(0);
+        if opponent_sentinel_progress != i32::MAX {
+            score -= SENTINEL_RATE * (MAX_DISTANCE - opponent_sentinel_progress).max(0);
         }
     }
     score

@@ -1,6 +1,6 @@
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-const BLOCK_PENALTY:u16 = 2;
+const BLOCK_PENALTY: u16 = 2;
 pub const SIZE: usize = 10;
 pub const NUM_SQUARE: usize = SIZE * SIZE;
 
@@ -46,8 +46,8 @@ pub fn neighbors(square: usize) -> [Option<usize>; 4] {
 #[derive(Clone, Copy, Debug)]
 pub struct Board {
     heights: [u8; NUM_SQUARE],
-    p1_goal_cost:[u16; NUM_SQUARE],
-    p2_goal_cost:[u16; NUM_SQUARE],
+    p1_goal_cost: [u16; NUM_SQUARE],
+    p2_goal_cost: [u16; NUM_SQUARE],
 }
 
 impl Board {
@@ -60,21 +60,29 @@ impl Board {
                 );
             }
         }
-        let p1_goal_cost=[0;NUM_SQUARE];
-        let p2_goal_cost=[0;NUM_SQUARE];
+        let p1_goal_cost = [0; NUM_SQUARE];
+        let p2_goal_cost = [0; NUM_SQUARE];
 
-        let tmp_board=Board { heights, p1_goal_cost, p2_goal_cost };
-        let p1_goal_cost=goal_distance(tmp_board, SIZE-1, |_| false);
-        let p2_goal_cost=goal_distance(tmp_board, 0, |_| false);
-        Board { heights, p1_goal_cost, p2_goal_cost }
+        let tmp_board = Board {
+            heights,
+            p1_goal_cost,
+            p2_goal_cost,
+        };
+        let p1_goal_cost = goal_distance(tmp_board, SIZE - 1, |_| false);
+        let p2_goal_cost = goal_distance(tmp_board, 0, |_| false);
+        Board {
+            heights,
+            p1_goal_cost,
+            p2_goal_cost,
+        }
     }
     pub fn height(&self, square: usize) -> u8 {
         self.heights[square]
     }
-    pub fn p1_goal_cost(&self)->[u16;NUM_SQUARE]{
+    pub fn p1_goal_cost(&self) -> [u16; NUM_SQUARE] {
         self.p1_goal_cost
     }
-    pub fn p2_goal_cost(&self)->[u16;NUM_SQUARE]{
+    pub fn p2_goal_cost(&self) -> [u16; NUM_SQUARE] {
         self.p2_goal_cost
     }
     ///return the movement difference between 2 adjacent square
@@ -141,36 +149,37 @@ pub fn offset(case: usize, dr: isize, dc: isize) -> Option<usize> {
     Some(square(new_row as usize, new_col as usize))
 }
 
-pub fn goal_distance(board:Board,goal_row:usize,occupation_check: impl Fn(usize) -> bool)-> [u16; NUM_SQUARE]{
+pub fn goal_distance(
+    board: Board,
+    goal_row: usize,
+    occupation_check: impl Fn(usize) -> bool,
+) -> [u16; NUM_SQUARE] {
     let mut costs = [u16::MAX; NUM_SQUARE];
-    let mut map=BinaryHeap::new();
-    for i in 0..SIZE{
-        let out=square(goal_row, i);
-        map.push(Reverse((0,out)));
-        costs[out]=0;
+    let mut map = BinaryHeap::new();
+    for i in 0..SIZE {
+        let out = square(goal_row, i);
+        map.push(Reverse((0, out)));
+        costs[out] = 0;
     }
-    while let Some(Reverse((cost,square)))=map.pop() {
-        if cost > costs[square] { continue; }
+    while let Some(Reverse((cost, square))) = map.pop() {
+        if cost > costs[square] {
+            continue;
+        }
         let occupation = occupation_check(square);
-        let occupation_cost=match occupation {
-            false => {
-                0
-            }
-            true => {
-                BLOCK_PENALTY
-            }
+        let occupation_cost = match occupation {
+            false => 0,
+            true => BLOCK_PENALTY,
         };
         for neighbor in neighbors(square) {
             if neighbor.is_none() {
                 continue;
             }
             let neighbor = neighbor.unwrap();
-            let new_cost = cost+occupation_cost + board.step_cost(square, neighbor) as u16;
-            if new_cost<costs[neighbor]{
-                costs[neighbor]=new_cost;
-                map.push(Reverse((new_cost,neighbor)));
+            let new_cost = cost + occupation_cost + board.step_cost(square, neighbor) as u16;
+            if new_cost < costs[neighbor] {
+                costs[neighbor] = new_cost;
+                map.push(Reverse((new_cost, neighbor)));
             }
-
         }
     }
     costs
