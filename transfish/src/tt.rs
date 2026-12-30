@@ -37,4 +37,7 @@ impl TranspositionTable {
         let i = self.index(entry.key);
         self.entries[i] = Some(entry);
     }
+    pub fn clear(&mut self) {
+        self.entries.fill(None)
+    }
 }

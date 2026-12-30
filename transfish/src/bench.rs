@@ -5,12 +5,13 @@ use traversal_core::{
     movegen::generate_moves,
     pieces::Player,
     position::{
-        Move,
         Outcome::{self, Win},
         Position,
     },
     terrain::generate_rdm_height,
 };
+
+use crate::bot::Bot;
 
 #[derive(Clone, Copy, Debug)]
 pub struct MatchResult {
@@ -51,16 +52,18 @@ impl Default for MatchResult {
     }
 }
 
-pub fn play_game(
-    board: Board,
-    bot1: impl Fn(&Position) -> Option<Move>,
-    bot2: impl Fn(&Position) -> Option<Move>,
-) -> Outcome {
+pub fn play_game(board: Board, bot1: &mut impl Bot, bot2: &mut impl Bot) -> Outcome {
+    bot1.new_game();
+    bot2.new_game();
     let start = Instant::now();
     let mut pos = Position::new(board);
     let mut i = 0;
     while pos.result().is_none() {
-        let mv = if i % 2 == 0 { bot1(&pos) } else { bot2(&pos) };
+        let mv = if i % 2 == 0 {
+            bot1.choose_move(&pos)
+        } else {
+            bot2.choose_move(&pos)
+        };
         if mv.is_none() {
             if i % 2 == 0 {
                 return Outcome::Win(Player::Two);
@@ -79,18 +82,13 @@ pub fn play_game(
     pos.result().unwrap()
 }
 
-pub fn run_match(
-    seed: u64,
-    n_board: usize,
-    bot1: impl Fn(&Position) -> Option<Move>,
-    bot2: impl Fn(&Position) -> Option<Move>,
-) -> f32 {
+pub fn run_match(seed: u64, n_board: usize, bot1: &mut impl Bot, bot2: &mut impl Bot) -> f32 {
     let mut match_results = MatchResult::new();
     for i in 0..n_board {
         let board = generate_rdm_height(seed + i as u64);
-        let outcome = play_game(board, &bot1, &bot2);
+        let outcome = play_game(board, bot1, bot2);
         match_results.update(outcome, Player::One);
-        let outcome = play_game(board, &bot2, &bot1);
+        let outcome = play_game(board, bot2, bot1);
         match_results.update(outcome, Player::Two);
     }
     println!("{:?}", match_results);
@@ -99,17 +97,23 @@ pub fn run_match(
 
 pub fn count_move_differences(
     board: Board,
-    bot1: impl Fn(&Position) -> Option<Move>,
-    bot2: impl Fn(&Position) -> Option<Move>,
+    bot1: &mut impl Bot,
+    bot2: &mut impl Bot,
 ) -> (usize, usize) {
+    bot1.new_game();
+    bot2.new_game();
     let mut pos = Position::new(board);
     let mut diff = 0;
     let mut comparaison = 0;
     let mut i = 0;
     while pos.result().is_none() {
-        let mv = if i % 2 == 0 { bot1(&pos) } else { bot2(&pos) };
+        let mv = if i % 2 == 0 {
+            bot1.choose_move(&pos)
+        } else {
+            bot2.choose_move(&pos)
+        };
         if i % 2 == 1 {
-            let ref_mv = bot1(&pos);
+            let ref_mv = bot1.choose_move(&pos);
             comparaison += 1;
             if mv != ref_mv {
                 diff += 1;
