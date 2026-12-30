@@ -1,8 +1,7 @@
-use std::{cmp::Reverse, time::{Duration, Instant}};
+use std::{cmp::Reverse,time::{Duration, Instant}};
 
 use traversal_core::{
-    movegen::generate_moves,
-    position::{Move, Position},
+    movegen::{generate_moves, generate_noisy_moves}, position::{Move, Position},
 };
 
 use crate::{
@@ -12,6 +11,7 @@ use crate::{
 const INF: i32 = 1_000_000;
 const END_GAME_THRESHOLD: i32 = 9_000;
 const Q_MAX_DEPTH:usize=8;
+const MAX_PLY:usize=64;
 
 pub struct Searcher<E> {
     pub eval: E,
@@ -19,14 +19,20 @@ pub struct Searcher<E> {
     pub zobrist: Zobrist,
     pub depth: usize,
     pub quiescence:bool,
-    pub time_limit: Duration
+    pub time_limit: Duration,
+    pub killers: [[Option<Move>; 2]; MAX_PLY],
+    pub depth_sum: usize,
+    pub move_count:usize
 }
 
 impl<E: Fn(&Position) -> i32> Searcher<E> {
     pub fn new(eval: E, tt_size: usize, depth: usize,quiescence:bool,time_limit:Duration) -> Searcher<E> {
         let tt = TranspositionTable::new(tt_size);
         let zobrist = Zobrist::new(0);
-        Searcher { eval, tt, zobrist, depth, quiescence, time_limit }
+        let killers=[[None; 2]; MAX_PLY];
+        let depth_sum=0;
+        let move_count=0;
+        Searcher { eval, tt, zobrist, depth, quiescence, time_limit, killers, depth_sum, move_count }
     }
     pub fn depth(&self) -> usize {
         self.depth
@@ -86,10 +92,18 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         let mut best_mv = None;
         let mut max_score = -INF;
         let mut moves = generate_moves(pos);
+        let killers = if ply < MAX_PLY { self.killers[ply] } else { [None; 2] };
         moves.sort_by_key(|&mv| {
             if Some(mv) == tt_move {
                 Reverse(i32::MAX)
-            } else {
+            }
+            else if Some(mv)==killers[0]{
+                Reverse(10)
+            }
+            else if Some(mv)==killers[1]{
+                Reverse(9)
+            }
+            else {
                 Reverse(move_priority(pos, mv))
             }
         });
@@ -108,6 +122,14 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
                 best_mv = Some(mv);
             }
             if alpha >= beta {
+                let noisy=match mv {
+                    Move::Finish { .. } => true,
+                    Move::Step { to, .. } => pos.piece_at(to).is_some(),
+                };
+                if !noisy && ply<MAX_PLY && self.killers[ply][0]!=Some(mv){
+                    self.killers[ply][1]=self.killers[ply][0];
+                    self.killers[ply][0]=Some(mv);
+                }
                 break;
             }
         }
@@ -170,13 +192,17 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
     }
     pub fn iterative_deepening(&mut self, pos: &Position, max_depth: usize) -> Option<Move> {
         let mut mv = None;
+        let mut reached=0;
         let start = Instant::now();
         for d in 1..=max_depth {
             mv = self.best_move(pos, d, mv);
             if start.elapsed()>self.time_limit/10{
+                reached=d;
                 break;
             }
         }
+        self.depth_sum+=reached;
+        self.move_count+=1;
         mv
     }
     pub fn quiescence(&mut self, pos: &Position, mut alpha: i32, beta: i32, ply: usize,qdepth:usize) -> i32 {
@@ -199,11 +225,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         } else if stand_pat > alpha {
             alpha = stand_pat;
         }
-        let mut moves = generate_moves(pos);
-        moves.retain(|&mv| match mv {
-            Move::Finish { .. } => true,
-            Move::Step { to, .. } => pos.piece_at(to).is_some(),
-        });
+        let mut moves = generate_noisy_moves(pos);
         moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
         let mut max_score = stand_pat;
         for &mv in moves.iter() {
@@ -221,6 +243,9 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             }
         }
         max_score
+    }
+    pub fn average_depth(&self)->f32{
+        self.depth_sum as f32/(self.move_count as f32 +1e-6)
     }
 }
 

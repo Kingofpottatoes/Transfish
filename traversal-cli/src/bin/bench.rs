@@ -9,9 +9,10 @@ use traversal_core::terrain::generate_rdm_height;
 
 fn main() {
     let start = Instant::now();
-    let mut v2 = Searcher::new(&evaluatev3, 1 << 20, 5,false,Duration::from_millis(200));
-    let mut v3 = Searcher::new(&evaluatev3, 1 << 20, 5,true,Duration::from_millis(200));
+    let mut v2 = Searcher::new(&evaluatev3, 1 << 20, 6,false,Duration::from_millis(200));
+    let mut v3 = Searcher::new(&evaluatev3, 1 << 20, 6,true,Duration::from_millis(200));
     let score = run_match(0, 50, &mut v2, &mut v3);
+    println!("average_depths : {},{}",v2.average_depth(),v3.average_depth());
     let (mut diff, mut comp) = (0, 0);
     for i in 0..10 {
         let (diffi, compi) = count_move_differences(generate_rdm_height(i), &mut v2, &mut v3);
