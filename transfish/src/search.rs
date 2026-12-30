@@ -11,6 +11,7 @@ use crate::{
 };
 const INF: i32 = 1_000_000;
 const END_GAME_THRESHOLD: i32 = 9_000;
+const Q_MAX_DEPTH:usize=8;
 
 pub struct Searcher<E> {
     pub eval: E,
@@ -50,7 +51,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         }
         if depth == 0 {
             if self.quiescence{
-                return self.quiescence(pos, alpha, beta, ply);
+                return self.quiescence(pos, alpha, beta, ply,Q_MAX_DEPTH);
             }
             return (self.eval)(pos);
         }
@@ -178,7 +179,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         }
         mv
     }
-    pub fn quiescence(&mut self, pos: &Position, mut alpha: i32, beta: i32, ply: usize) -> i32 {
+    pub fn quiescence(&mut self, pos: &Position, mut alpha: i32, beta: i32, ply: usize,qdepth:usize) -> i32 {
         if pos.result().is_some() {
             let score = (self.eval)(pos);
             if score > 0 {
@@ -190,6 +191,9 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             }
         }
         let stand_pat = (self.eval)(pos);
+        if qdepth==0{
+            return stand_pat
+        }
         if stand_pat >= beta {
             return stand_pat;
         } else if stand_pat > alpha {
@@ -205,7 +209,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         for &mv in moves.iter() {
             let mut next_pos = *pos;
             next_pos.apply_move(mv);
-            let after_opponent = -self.quiescence(&next_pos, -beta, -alpha, ply + 1);
+            let after_opponent = -self.quiescence(&next_pos, -beta, -alpha, ply + 1,qdepth-1);
             if after_opponent > max_score {
                 max_score = after_opponent;
             }
