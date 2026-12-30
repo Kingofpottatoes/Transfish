@@ -1,4 +1,4 @@
-use std::{cmp::Reverse};
+use std::cmp::Reverse;
 
 use traversal_core::{
     movegen::generate_moves,
@@ -52,7 +52,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             }
         }
         if depth == 0 {
-            return (self.eval)(pos);
+            return self.quiescence(pos, alpha, beta, ply);
         }
         let hash = self.zobrist.hash(pos);
         let mut tt_move = None;
@@ -85,10 +85,10 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         let mut best_mv = None;
         let mut max_score = -INF;
         let mut moves = generate_moves(pos);
-        moves.sort_by_key(|&mv|{
-            if Some(mv)==tt_move{
+        moves.sort_by_key(|&mv| {
+            if Some(mv) == tt_move {
                 Reverse(i32::MAX)
-            }else {
+            } else {
                 Reverse(move_priority(pos, mv))
             }
         });
@@ -133,16 +133,21 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         });
         max_score
     }
-    pub fn best_move(&mut self, pos: &Position, depth: usize,prev_best: Option<Move>) -> Option<Move> {
+    pub fn best_move(
+        &mut self,
+        pos: &Position,
+        depth: usize,
+        prev_best: Option<Move>,
+    ) -> Option<Move> {
         if depth == 0 || pos.result().is_some() {
             return None;
         }
         let mut max_score = -INF;
         let mut moves = generate_moves(pos);
-        moves.sort_by_key(|&mv|{
-            if Some(mv)==prev_best{
+        moves.sort_by_key(|&mv| {
+            if Some(mv) == prev_best {
                 Reverse(i32::MAX)
-            }else {
+            } else {
                 Reverse(move_priority(pos, mv))
             }
         });
@@ -162,12 +167,52 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         }
         best_mv
     }
-    pub fn iterative_deepening(&mut self,pos:&Position,max_depth:usize)->Option<Move>{
-         let mut mv=None;
-        for d in 1..=max_depth{
-           mv=self.best_move(pos, d, mv)
+    pub fn iterative_deepening(&mut self, pos: &Position, max_depth: usize) -> Option<Move> {
+        let mut mv = None;
+        for d in 1..=max_depth {
+            mv = self.best_move(pos, d, mv)
         }
-        return mv;
+        mv
+    }
+    pub fn quiescence(&mut self, pos: &Position, mut alpha: i32, beta: i32, ply: usize) -> i32 {
+        if pos.result().is_some() {
+            let score = (self.eval)(pos);
+            if score > 0 {
+                return score - ply as i32;
+            } else if score < 0 {
+                return score + ply as i32;
+            } else {
+                return score;
+            }
+        }
+        let stand_pat = (self.eval)(pos);
+        if stand_pat >= beta {
+            return stand_pat;
+        } else if stand_pat > alpha {
+            alpha = stand_pat;
+        }
+        let mut moves = generate_moves(pos);
+        moves.retain(|&mv| match mv {
+            Move::Finish { .. } => true,
+            Move::Step { to, .. } => pos.piece_at(to).is_some(),
+        });
+        moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
+        let mut max_score = stand_pat;
+        for &mv in moves.iter() {
+            let mut next_pos = *pos;
+            next_pos.apply_move(mv);
+            let after_opponent = -self.quiescence(&next_pos, -beta, -alpha, ply + 1);
+            if after_opponent > max_score {
+                max_score = after_opponent;
+            }
+            if max_score > alpha {
+                alpha = max_score;
+            }
+            if alpha >= beta {
+                break;
+            }
+        }
+        max_score
     }
 }
 
