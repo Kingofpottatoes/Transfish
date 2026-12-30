@@ -1,4 +1,4 @@
-use transfish::{eval::evaluatev2, search::Searcher};
+use transfish::{bot::Bot, eval::evaluatev2, search::Searcher};
 use traversal_core::{board::Board, movegen::generate_moves, pieces::Player, position::Position};
 
 fn main() {
@@ -7,7 +7,7 @@ fn main() {
     let mut pos = Position::new(board);
     let bot1 = |pos: &Position| {
         let mut searcher1 = Searcher::new(&evaluatev2, 1 << 16, 4);
-        searcher1.best_move(pos, 4)
+        searcher1.choose_move(pos)
     };
     while pos.result().is_none() {
         println!("{pos}");

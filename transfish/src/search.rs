@@ -1,4 +1,4 @@
-use std::cmp::Reverse;
+use std::{cmp::Reverse};
 
 use traversal_core::{
     movegen::generate_moves,
@@ -55,7 +55,9 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             return (self.eval)(pos);
         }
         let hash = self.zobrist.hash(pos);
+        let mut tt_move = None;
         if let Some(entry) = self.tt.probe(hash) {
+            tt_move = entry.best_move;
             let score = if entry.score > END_GAME_THRESHOLD {
                 entry.score - ply as i32
             } else if entry.score < -END_GAME_THRESHOLD {
@@ -83,7 +85,13 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         let mut best_mv = None;
         let mut max_score = -INF;
         let mut moves = generate_moves(pos);
-        moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
+        moves.sort_by_key(|&mv|{
+            if Some(mv)==tt_move{
+                Reverse(i32::MAX)
+            }else {
+                Reverse(move_priority(pos, mv))
+            }
+        });
         if moves.is_empty() {
             return (self.eval)(pos);
         }
@@ -125,13 +133,19 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         });
         max_score
     }
-    pub fn best_move(&mut self, pos: &Position, depth: usize) -> Option<Move> {
+    pub fn best_move(&mut self, pos: &Position, depth: usize,prev_best: Option<Move>) -> Option<Move> {
         if depth == 0 || pos.result().is_some() {
             return None;
         }
         let mut max_score = -INF;
         let mut moves = generate_moves(pos);
-        moves.sort_by_key(|&mv| Reverse(move_priority(pos, mv)));
+        moves.sort_by_key(|&mv|{
+            if Some(mv)==prev_best{
+                Reverse(i32::MAX)
+            }else {
+                Reverse(move_priority(pos, mv))
+            }
+        });
         let mut best_mv = None;
         let mut alpha = -INF;
         for &mv in moves.iter() {
@@ -147,6 +161,13 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             }
         }
         best_mv
+    }
+    pub fn iterative_deepening(&mut self,pos:&Position,max_depth:usize)->Option<Move>{
+         let mut mv=None;
+        for d in 1..=max_depth{
+           mv=self.best_move(pos, d, mv)
+        }
+        return mv;
     }
 }
 
