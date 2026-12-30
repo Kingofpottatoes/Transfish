@@ -1,7 +1,7 @@
 use std::fmt::Display;
 
 use crate::{
-    board::{Board, NUM_SQUARE, SIZE, square},
+    board::{Board, NB_PIECES, NUM_SQUARE, SIZE, square},
     pieces::{
         Piece,
         PieceKind::{self, Sentinel},
@@ -16,7 +16,7 @@ pub enum Outcome {
 #[derive(Clone, Copy, Debug)]
 pub struct Position {
     board: Board,
-    pieces: [Option<Piece>; 12],
+    pieces: [Option<Piece>; NB_PIECES],
     occupancy: [Option<u8>; NUM_SQUARE],
     side_to_move: Player,
     scores: [u8; 2],

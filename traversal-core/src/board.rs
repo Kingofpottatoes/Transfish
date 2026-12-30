@@ -3,6 +3,7 @@ use std::{cmp::Reverse, collections::BinaryHeap};
 const BLOCK_PENALTY: u16 = 2;
 pub const SIZE: usize = 10;
 pub const NUM_SQUARE: usize = SIZE * SIZE;
+pub const NB_PIECES: usize = 12;
 
 pub fn square(row: usize, col: usize) -> usize {
     row * SIZE + col
@@ -79,18 +80,17 @@ impl Board {
     pub fn height(&self, square: usize) -> u8 {
         self.heights[square]
     }
-    pub fn p1_goal_cost(&self) -> [u16; NUM_SQUARE] {
-        self.p1_goal_cost
+    pub fn p1_goal_cost(&self) -> &[u16; NUM_SQUARE] {
+        &self.p1_goal_cost
     }
-    pub fn p2_goal_cost(&self) -> [u16; NUM_SQUARE] {
-        self.p2_goal_cost
+    pub fn p2_goal_cost(&self) -> &[u16; NUM_SQUARE] {
+        &self.p2_goal_cost
     }
     ///return the movement difference between 2 adjacent square
     /// doest verify if the two square are neighbors
     pub fn step_cost(&self, start: usize, end: usize) -> u8 {
         self.heights[start].abs_diff(self.heights[end]) + 1
     }
-    ///no height constraint
     pub fn parse(txt: &str) -> Board {
         let lines = txt
             .lines()

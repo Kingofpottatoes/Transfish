@@ -2,7 +2,7 @@ use traversal_core::position::{Move, Position};
 
 use crate::search::Searcher;
 
-const MAX_PLY:usize=64;
+const MAX_PLY: usize = 64;
 pub trait Bot {
     fn choose_move(&mut self, pos: &Position) -> Option<Move>;
     fn new_game(&mut self);
@@ -14,6 +14,6 @@ impl<E: Fn(&Position) -> i32> Bot for Searcher<E> {
     }
     fn new_game(&mut self) {
         self.tt.clear();
-        self.killers=[[None; 2]; MAX_PLY];
+        self.killers = [[None; 2]; MAX_PLY];
     }
 }

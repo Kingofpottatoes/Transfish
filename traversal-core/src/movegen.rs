@@ -125,36 +125,36 @@ pub fn generate_moves(pos: &Position) -> Vec<Move> {
     }
     moves
 }
-pub fn generate_noisy_moves(pos:&Position)-> Vec<Move>{
-    let mut moves=Vec::new();
-    for (i,&piece) in pos.pieces().iter().enumerate(){
-        let mut can_be_noisy=false;
+pub fn generate_noisy_moves(pos: &Position) -> Vec<Move> {
+    let mut moves = Vec::new();
+    for (i, &piece) in pos.pieces().iter().enumerate() {
+        let mut can_be_noisy = false;
         let Some(piece) = piece else {
             continue;
         };
         if piece.owner != pos.side_to_move() {
             continue;
         }
-        let range=piece.kind.movement() as usize;
-        let row=row_of(piece.square);
-        let col=col_of(piece.square);
-        for other in pos.pieces(){
+        let range = piece.kind.movement() as usize;
+        let row = row_of(piece.square);
+        let col = col_of(piece.square);
+        for other in pos.pieces() {
             let Some(other) = other else {
                 continue;
             };
-            if other.owner==piece.owner{
+            if other.owner == piece.owner {
                 continue;
             }
-            let distance=row_of(other.square).abs_diff(row)+col.abs_diff(col_of(other.square));
-            if distance<=range{
-                can_be_noisy=true;
+            let distance = row_of(other.square).abs_diff(row) + col.abs_diff(col_of(other.square));
+            if distance <= range {
+                can_be_noisy = true;
                 break;
             }
         }
-        if row.abs_diff(pos.side_to_move().goal_row()) <= range{
-            can_be_noisy=true;
+        if row.abs_diff(pos.side_to_move().goal_row()) <= range {
+            can_be_noisy = true;
         }
-        if can_be_noisy==false{
+        if !can_be_noisy {
             continue;
         }
         let costs = reach_cost(pos, i as u8);
@@ -162,26 +162,17 @@ pub fn generate_noisy_moves(pos:&Position)-> Vec<Move>{
             if cost == u8::MAX {
                 continue;
             }
-            match pos.piece_at(case) {
-                None => {
-                    moves.push(Move::Step {
-                        piece: i as u8,
-                        to: case,
-                    });
-                }
-                Some(piece_at_square) => {
-                    if piece_at_square.owner != pos.side_to_move() {
-                        let atk_strength = attack_strength(pos, piece.square, case, cost);
-                        let def_strength = defense_strength(pos, case);
-                        if atk_strength >= def_strength {
-                            moves.push(Move::Step {
-                                piece: i as u8,
-                                to: case,
-                            });
-                        }
+            if let Some(piece_at_square) = pos.piece_at(case)
+                && piece_at_square.owner != pos.side_to_move() {
+                    let atk_strength = attack_strength(pos, piece.square, case, cost);
+                    let def_strength = defense_strength(pos, case);
+                    if atk_strength >= def_strength {
+                        moves.push(Move::Step {
+                            piece: i as u8,
+                            to: case,
+                        });
                     }
                 }
-            }
         }
         for col in 0..SIZE {
             let exit = square(pos.side_to_move().goal_row(), col);

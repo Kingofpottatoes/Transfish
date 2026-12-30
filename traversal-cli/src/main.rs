@@ -8,7 +8,8 @@ fn main() {
     let board = Board::parse(&heights);
     let mut pos = Position::new(board);
     let bot1 = |pos: &Position| {
-        let mut searcher1 = Searcher::new(&evaluatev2, 1 << 16, 4,false,Duration::from_millis(200));
+        let mut searcher1 =
+            Searcher::new(&evaluatev2, 1 << 16, 4, false, Duration::from_millis(200));
         searcher1.choose_move(pos)
     };
     while pos.result().is_none() {
