@@ -1,16 +1,16 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use transfish::{
     bench::{count_move_differences, run_match},
-    eval::{evaluatev2, evaluatev3},
+    eval::{evaluatev3},
     search::Searcher,
 };
 use traversal_core::terrain::generate_rdm_height;
 
 fn main() {
     let start = Instant::now();
-    let mut v2 = Searcher::new(&evaluatev2, 1 << 20, 5);
-    let mut v3 = Searcher::new(&evaluatev3, 1 << 20, 5);
+    let mut v2 = Searcher::new(&evaluatev3, 1 << 20, 5,false,Duration::from_millis(200));
+    let mut v3 = Searcher::new(&evaluatev3, 1 << 20, 5,true,Duration::from_millis(200));
     let score = run_match(0, 50, &mut v2, &mut v3);
     let (mut diff, mut comp) = (0, 0);
     for i in 0..10 {

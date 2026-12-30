@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use transfish::{bot::Bot, eval::evaluatev2, search::Searcher};
 use traversal_core::{board::Board, movegen::generate_moves, pieces::Player, position::Position};
 
@@ -6,7 +8,7 @@ fn main() {
     let board = Board::parse(&heights);
     let mut pos = Position::new(board);
     let bot1 = |pos: &Position| {
-        let mut searcher1 = Searcher::new(&evaluatev2, 1 << 16, 4);
+        let mut searcher1 = Searcher::new(&evaluatev2, 1 << 16, 4,false,Duration::from_millis(200));
         searcher1.choose_move(pos)
     };
     while pos.result().is_none() {

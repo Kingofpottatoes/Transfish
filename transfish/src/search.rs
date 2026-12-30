@@ -1,4 +1,4 @@
-use std::cmp::Reverse;
+use std::{cmp::Reverse, time::{Duration, Instant}};
 
 use traversal_core::{
     movegen::generate_moves,
@@ -17,18 +17,15 @@ pub struct Searcher<E> {
     pub tt: TranspositionTable,
     pub zobrist: Zobrist,
     pub depth: usize,
+    pub quiescence:bool,
+    pub time_limit: Duration
 }
 
 impl<E: Fn(&Position) -> i32> Searcher<E> {
-    pub fn new(eval: E, tt_size: usize, depth: usize) -> Searcher<E> {
+    pub fn new(eval: E, tt_size: usize, depth: usize,quiescence:bool,time_limit:Duration) -> Searcher<E> {
         let tt = TranspositionTable::new(tt_size);
         let zobrist = Zobrist::new(0);
-        Searcher {
-            eval,
-            tt,
-            zobrist,
-            depth,
-        }
+        Searcher { eval, tt, zobrist, depth, quiescence, time_limit }
     }
     pub fn depth(&self) -> usize {
         self.depth
@@ -52,7 +49,10 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             }
         }
         if depth == 0 {
-            return self.quiescence(pos, alpha, beta, ply);
+            if self.quiescence{
+                return self.quiescence(pos, alpha, beta, ply);
+            }
+            return (self.eval)(pos);
         }
         let hash = self.zobrist.hash(pos);
         let mut tt_move = None;
@@ -169,8 +169,12 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
     }
     pub fn iterative_deepening(&mut self, pos: &Position, max_depth: usize) -> Option<Move> {
         let mut mv = None;
+        let start = Instant::now();
         for d in 1..=max_depth {
-            mv = self.best_move(pos, d, mv)
+            mv = self.best_move(pos, d, mv);
+            if start.elapsed()>self.time_limit/10{
+                break;
+            }
         }
         mv
     }
