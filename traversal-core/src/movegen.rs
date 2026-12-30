@@ -163,16 +163,17 @@ pub fn generate_noisy_moves(pos: &Position) -> Vec<Move> {
                 continue;
             }
             if let Some(piece_at_square) = pos.piece_at(case)
-                && piece_at_square.owner != pos.side_to_move() {
-                    let atk_strength = attack_strength(pos, piece.square, case, cost);
-                    let def_strength = defense_strength(pos, case);
-                    if atk_strength >= def_strength {
-                        moves.push(Move::Step {
-                            piece: i as u8,
-                            to: case,
-                        });
-                    }
+                && piece_at_square.owner != pos.side_to_move()
+            {
+                let atk_strength = attack_strength(pos, piece.square, case, cost);
+                let def_strength = defense_strength(pos, case);
+                if atk_strength >= def_strength {
+                    moves.push(Move::Step {
+                        piece: i as u8,
+                        to: case,
+                    });
                 }
+            }
         }
         for col in 0..SIZE {
             let exit = square(pos.side_to_move().goal_row(), col);

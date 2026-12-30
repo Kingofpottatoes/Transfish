@@ -29,6 +29,7 @@ pub struct Searcher<E> {
     pub depth_sum: usize,
     pub move_count: usize,
     pub history: [[i32; NUM_SQUARE]; NB_PIECES],
+    pub history_check: bool,
 }
 
 impl<E: Fn(&Position) -> i32> Searcher<E> {
@@ -37,6 +38,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         tt_size: usize,
         depth: usize,
         quiescence: bool,
+        history_check: bool,
         time_limit: Duration,
     ) -> Searcher<E> {
         let tt = TranspositionTable::new(tt_size);
@@ -56,6 +58,7 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             depth_sum,
             move_count,
             history,
+            history_check,
         }
     }
     pub fn depth(&self) -> usize {
@@ -123,13 +126,17 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         };
         moves.sort_by_key(|&mv| {
             if Some(mv) == tt_move {
-                Reverse(i32::MAX)
+                Reverse((5, 0))
             } else if Some(mv) == killers[0] {
-                Reverse(10)
+                Reverse((3, 0))
             } else if Some(mv) == killers[1] {
-                Reverse(9)
+                Reverse((2, 0))
+            } else if is_noisy(pos, mv) {
+                Reverse((4, move_priority(pos, mv)))
+            } else if let Move::Step { piece, to } = mv {
+                Reverse((1, self.history[piece as usize][to]))
             } else {
-                Reverse(move_priority(pos, mv))
+                Reverse((1, 0))
             }
         });
         if moves.is_empty() {
@@ -147,14 +154,15 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
                 best_mv = Some(mv);
             }
             if alpha >= beta {
-                let noisy = match mv {
-                    Move::Finish { .. } => true,
-                    Move::Step { to, .. } => pos.piece_at(to).is_some(),
-                };
+                let noisy = is_noisy(pos, mv);
                 if !noisy && ply < MAX_PLY && self.killers[ply][0] != Some(mv) {
                     self.killers[ply][1] = self.killers[ply][0];
                     self.killers[ply][0] = Some(mv);
                 }
+                if !noisy
+                    && let Move::Step { piece, to } = mv {
+                        self.history[piece as usize][to] += depth as i32 * depth as i32;
+                    }
                 break;
             }
         }
@@ -294,5 +302,12 @@ pub fn move_priority(pos: &Position, mv: Move) -> i32 {
                 1
             }
         }
+    }
+}
+
+pub fn is_noisy(pos: &Position, mv: Move) -> bool {
+    match mv {
+        Move::Finish { .. } => true,
+        Move::Step { to, .. } => pos.piece_at(to).is_some(),
     }
 }

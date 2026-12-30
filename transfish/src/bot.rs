@@ -1,4 +1,7 @@
-use traversal_core::position::{Move, Position};
+use traversal_core::{
+    board::{NB_PIECES, NUM_SQUARE},
+    position::{Move, Position},
+};
 
 use crate::search::Searcher;
 
@@ -15,5 +18,6 @@ impl<E: Fn(&Position) -> i32> Bot for Searcher<E> {
     fn new_game(&mut self) {
         self.tt.clear();
         self.killers = [[None; 2]; MAX_PLY];
+        self.history = [[0; NUM_SQUARE]; NB_PIECES];
     }
 }
