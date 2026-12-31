@@ -81,6 +81,7 @@ dependencies = [
 name = "traversal-cli"
 version = "0.1.0"
 dependencies = [
+ "rand",
  "transfish",
  "traversal-core",
 ]
