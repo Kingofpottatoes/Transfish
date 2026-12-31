@@ -134,7 +134,11 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
             } else if is_noisy(pos, mv) {
                 Reverse((4, move_priority(pos, mv)))
             } else if let Move::Step { piece, to } = mv {
-                Reverse((1, self.history[piece as usize][to]))
+                if self.history_check {
+                    Reverse((1, self.history[piece as usize][to]))
+                } else {
+                    Reverse((1, 0))
+                }
             } else {
                 Reverse((1, 0))
             }
@@ -142,10 +146,25 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
         if moves.is_empty() {
             return (self.eval)(pos);
         }
-        for &mv in moves.iter() {
+        for (i, &mv) in moves.iter().enumerate() {
             let mut next_pos = *pos;
             next_pos.apply_move(mv);
-            let after_opponent = -self.negamax(&next_pos, depth - 1, -beta, -alpha, ply + 1);
+            let after_opponent = if depth >= 3
+                && i >= 3
+                && !is_noisy(pos, mv)
+                && Some(mv) != tt_move
+                && Some(mv) != killers[0]
+                && Some(mv) != killers[1]
+            {
+                let score = -self.negamax(&next_pos, depth - 2, -beta, -alpha, ply + 1);
+                if score <= alpha {
+                    score
+                } else {
+                    -self.negamax(&next_pos, depth - 1, -beta, -alpha, ply + 1)
+                }
+            } else {
+                -self.negamax(&next_pos, depth - 1, -beta, -alpha, ply + 1)
+            };
             if after_opponent > max_score {
                 max_score = after_opponent;
             }
@@ -159,10 +178,9 @@ impl<E: Fn(&Position) -> i32> Searcher<E> {
                     self.killers[ply][1] = self.killers[ply][0];
                     self.killers[ply][0] = Some(mv);
                 }
-                if !noisy
-                    && let Move::Step { piece, to } = mv {
-                        self.history[piece as usize][to] += depth as i32 * depth as i32;
-                    }
+                if !noisy && let Move::Step { piece, to } = mv {
+                    self.history[piece as usize][to] += depth as i32 * depth as i32;
+                }
                 break;
             }
         }

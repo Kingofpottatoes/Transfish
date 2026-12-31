@@ -12,7 +12,7 @@ fn main() {
     let mut v2 = Searcher::new(
         &evaluatev3,
         1 << 20,
-        6,
+        7,
         true,
         false,
         Duration::from_millis(200),
@@ -20,10 +20,10 @@ fn main() {
     let mut v3 = Searcher::new(
         &evaluatev3,
         1 << 20,
-        6,
+        7,
         true,
         true,
-        Duration::from_millis(200),
+        Duration::from_millis(400),
     );
     let score = run_match(0, 50, &mut v2, &mut v3);
     println!(

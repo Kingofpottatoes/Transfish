@@ -163,3 +163,59 @@ pub fn evaluatev3(pos: &Position) -> i32 {
     }
     score
 }
+
+//score,distance,mat,sentinels
+pub fn featurev3(pos:&Position)->[f32;4]{
+    let player = pos.side_to_move();
+    let my_goal_cost = if player == Player::One {
+        pos.board().p1_goal_cost()
+    } else {
+        pos.board().p2_goal_cost()
+    };
+    let opponent_goal_cost = if player.opponent() == Player::Two {
+        pos.board().p2_goal_cost()
+    } else {
+        pos.board().p1_goal_cost()
+    };
+    let mut score = [0.0;4];
+    if pos.result().is_some() {
+        return [0.0; 4];
+        }
+    score[0]= (pos.score(player) as i32 - pos.score(player.opponent()) as i32) as f32;
+    let mut my_sentinel_progress = i32::MAX;
+    let mut opponent_sentinel_progress = i32::MAX;
+    for piece in pos.pieces().iter() {
+        if piece.is_none() {
+            continue;
+        }
+        let piece = piece.unwrap();
+        let owner = piece.owner;
+        if player == owner {
+            score[1] += 
+                piece.kind.strength() as f32
+                * (MAX_DISTANCE - my_goal_cost[piece.square] as i32).max(0) as f32;
+            score[2] += piece.kind.strength() as f32;
+            if piece.kind == PieceKind::Sentinel {
+                let sentinel_progress = my_goal_cost[piece.square] as i32;
+                my_sentinel_progress = my_sentinel_progress.min(sentinel_progress);
+            }
+        } else {
+            score[1] -= piece.kind.strength() as f32
+                * (MAX_DISTANCE - opponent_goal_cost[piece.square] as i32).max(0) as f32;
+            score[2] -= piece.kind.strength() as f32;
+            if piece.kind == PieceKind::Sentinel {
+                let sentinel_progress = opponent_goal_cost[piece.square] as i32;
+                opponent_sentinel_progress = opponent_sentinel_progress.min(sentinel_progress);
+            }
+        }
+    }
+    if pos.score(player) == 0 && pos.score(player.opponent()) == 0 {
+        if my_sentinel_progress != i32::MAX {
+            score[3] += (MAX_DISTANCE - my_sentinel_progress).max(0) as f32;
+        }
+        if opponent_sentinel_progress != i32::MAX {
+            score[3] -= (MAX_DISTANCE - opponent_sentinel_progress).max(0) as f32;
+        }
+    }
+    score
+}
