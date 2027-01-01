@@ -4,5 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+micrograd-rs = { version = "0.6.0", path = "../../AI/micrograd-rs" }
 rand = "0.10.5"
 traversal-core = { path = "../traversal-core" }
