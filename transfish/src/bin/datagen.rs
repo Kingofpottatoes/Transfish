@@ -8,21 +8,19 @@ use std::{
 use rand::{RngExt, SeedableRng, rngs::StdRng};
 use transfish::{
     bot::Bot,
-    eval::{evaluatev3, featurev3},
+    eval::{evaluatev4, featurev4},
     search::Searcher,
     zobrist::Zobrist,
 };
 use traversal_core::{
-    movegen::generate_moves,
-    position::{Outcome, Position},
-    terrain::generate_rdm_height,
+    movegen::{generate_moves, generate_noisy_moves}, position::{Outcome, Position}, terrain::generate_rdm_height,
 };
 
 fn main() {
     let mut writer = BufWriter::new(File::create("data/v3.csv").expect("cannot create data file"));
     let mut rng = StdRng::seed_from_u64(0);
     let mut searcher = Searcher::new(
-        evaluatev3,
+        evaluatev4,
         1 << 20,
         7,
         true,
@@ -30,7 +28,7 @@ fn main() {
         Duration::from_millis(50),
     );
     let zobrist = Zobrist::new(0);
-    for i in 0..200 {
+    for i in 0..1000 {
         let mut vu = HashSet::new();
         searcher.new_game();
         let board = generate_rdm_height(i);
@@ -56,9 +54,9 @@ fn main() {
                 break result;
             }
             let hash = zobrist.hash(&pos);
-            if !(vu.contains(&hash)) {
+            if !(vu.contains(&hash)) && generate_noisy_moves(&pos).is_empty() {
                 vu.insert(hash);
-                pos_scores.push((featurev3(&pos), pos.side_to_move()));
+                pos_scores.push((featurev4(&pos), pos.side_to_move()));
             }
             match searcher.choose_move(&pos) {
                 Some(mv) => pos.apply_move(mv),

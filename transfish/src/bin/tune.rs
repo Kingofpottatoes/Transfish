@@ -28,7 +28,7 @@ fn main() {
     let y = Var::new(Tensor::from_vec(ys, [n, 1]));
     let model = Sequential::new(vec![Box::new(Linear::new(4, 1)), Box::new(Sigmoid)]);
     let mut adam = Adam::new(model.parameters(), 0.001);
-    for i in 0..2000 {
+    for i in 0..10000 {
         let pred = model.forward(&x);
         let loss = bce_loss(&pred, &y);
         adam.zero_grad();
@@ -41,12 +41,12 @@ fn main() {
     for (name, param) in model.named_parameters().iter() {
         if name.ends_with("weight") {
             for i in 0..4 {
-                print!("{} ", param.data().get([i, 0])*400.0)
+                print!("{} ", param.data().get([i, 0]) * 400.0)
             }
-            println!("");
+            println!();
         }
-        if name.ends_with("bias"){
-            println!("{} ", param.data().get([0,0])*400.0)
+        if name.ends_with("bias") {
+            println!("{} ", param.data().get([0, 0]) * 400.0)
         }
     }
 }

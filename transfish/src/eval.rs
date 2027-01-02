@@ -11,6 +11,16 @@ const MATERIAL_RATE: i32 = 50;
 const SENTINEL_RATE: i32 = 30;
 const MAX_DISTANCE: i32 = 30;
 
+const SCORE_RATE_TUNING: i32 = 132;
+const DISTANCE_RATE_TUNING: i32 = 8;
+const MATERIAL_RATE_TUNING: i32 = -18;
+const SENTINEL_RATE_TUNING: i32 = 34;
+
+const SCORE_RATE_TUNING_V2: i32 = 238;
+const DISTANCE_RATE_TUNING_V2: i32 = 11;
+const MATERIAL_RATE_TUNING_V2: i32 = -30;
+const SENTINEL_RATE_TUNING_V2: i32 = 34;
+
 pub fn evaluate(pos: &Position) -> i32 {
     let player = pos.side_to_move();
     let mut score = 0;
@@ -165,7 +175,7 @@ pub fn evaluatev3(pos: &Position) -> i32 {
 }
 
 //score,distance,mat,sentinels
-pub fn featurev3(pos: &Position) -> [f32; 4] {
+pub fn featurev4(pos: &Position) -> [f32; 4] {
     let player = pos.side_to_move();
     let my_goal_cost = if player == Player::One {
         pos.board().p1_goal_cost()
@@ -214,6 +224,134 @@ pub fn featurev3(pos: &Position) -> [f32; 4] {
         }
         if opponent_sentinel_progress != i32::MAX {
             score[3] -= (MAX_DISTANCE - opponent_sentinel_progress).max(0) as f32;
+        }
+    }
+    score
+}
+pub fn evaluatev4(pos: &Position) -> i32 {
+    let player = pos.side_to_move();
+    let my_goal_cost = if player == Player::One {
+        pos.board().p1_goal_cost()
+    } else {
+        pos.board().p2_goal_cost()
+    };
+    let opponent_goal_cost = if player.opponent() == Player::Two {
+        pos.board().p2_goal_cost()
+    } else {
+        pos.board().p1_goal_cost()
+    };
+    let mut score = 0;
+    if let Some(result) = pos.result() {
+        return match result {
+            Outcome::Win(p) => {
+                if p == player {
+                    10000
+                } else {
+                    -10000
+                }
+            }
+            Outcome::Draw => 0,
+        };
+    }
+    score += SCORE_RATE_TUNING * (pos.score(player) as i32 - pos.score(player.opponent()) as i32);
+    let mut my_sentinel_progress = i32::MAX;
+    let mut opponent_sentinel_progress = i32::MAX;
+    for piece in pos.pieces().iter() {
+        if piece.is_none() {
+            continue;
+        }
+        let piece = piece.unwrap();
+        let owner = piece.owner;
+        if player == owner {
+            score += DISTANCE_RATE_TUNING
+                * piece.kind.strength() as i32
+                * (MAX_DISTANCE - my_goal_cost[piece.square] as i32).max(0);
+            score += MATERIAL_RATE_TUNING * piece.kind.strength() as i32;
+            if piece.kind == PieceKind::Sentinel {
+                let sentinel_progress = my_goal_cost[piece.square] as i32;
+                my_sentinel_progress = my_sentinel_progress.min(sentinel_progress);
+            }
+        } else {
+            score -= DISTANCE_RATE_TUNING
+                * piece.kind.strength() as i32
+                * (MAX_DISTANCE - opponent_goal_cost[piece.square] as i32).max(0);
+            score -= MATERIAL_RATE_TUNING * piece.kind.strength() as i32;
+            if piece.kind == PieceKind::Sentinel {
+                let sentinel_progress = opponent_goal_cost[piece.square] as i32;
+                opponent_sentinel_progress = opponent_sentinel_progress.min(sentinel_progress);
+            }
+        }
+    }
+    if pos.score(player) == 0 && pos.score(player.opponent()) == 0 {
+        if my_sentinel_progress != i32::MAX {
+            score += SENTINEL_RATE_TUNING * (MAX_DISTANCE - my_sentinel_progress).max(0);
+        }
+        if opponent_sentinel_progress != i32::MAX {
+            score -= SENTINEL_RATE_TUNING * (MAX_DISTANCE - opponent_sentinel_progress).max(0);
+        }
+    }
+    score
+}
+pub fn evaluatev5(pos: &Position) -> i32 {
+    let player = pos.side_to_move();
+    let my_goal_cost = if player == Player::One {
+        pos.board().p1_goal_cost()
+    } else {
+        pos.board().p2_goal_cost()
+    };
+    let opponent_goal_cost = if player.opponent() == Player::Two {
+        pos.board().p2_goal_cost()
+    } else {
+        pos.board().p1_goal_cost()
+    };
+    let mut score = 0;
+    if let Some(result) = pos.result() {
+        return match result {
+            Outcome::Win(p) => {
+                if p == player {
+                    10000
+                } else {
+                    -10000
+                }
+            }
+            Outcome::Draw => 0,
+        };
+    }
+    score += SCORE_RATE_TUNING_V2 * (pos.score(player) as i32 - pos.score(player.opponent()) as i32);
+    let mut my_sentinel_progress = i32::MAX;
+    let mut opponent_sentinel_progress = i32::MAX;
+    for piece in pos.pieces().iter() {
+        if piece.is_none() {
+            continue;
+        }
+        let piece = piece.unwrap();
+        let owner = piece.owner;
+        if player == owner {
+            score += DISTANCE_RATE_TUNING_V2
+                * piece.kind.strength() as i32
+                * (MAX_DISTANCE - my_goal_cost[piece.square] as i32).max(0);
+            score += MATERIAL_RATE_TUNING_V2 * piece.kind.strength() as i32;
+            if piece.kind == PieceKind::Sentinel {
+                let sentinel_progress = my_goal_cost[piece.square] as i32;
+                my_sentinel_progress = my_sentinel_progress.min(sentinel_progress);
+            }
+        } else {
+            score -= DISTANCE_RATE_TUNING_V2
+                * piece.kind.strength() as i32
+                * (MAX_DISTANCE - opponent_goal_cost[piece.square] as i32).max(0);
+            score -= MATERIAL_RATE_TUNING_V2 * piece.kind.strength() as i32;
+            if piece.kind == PieceKind::Sentinel {
+                let sentinel_progress = opponent_goal_cost[piece.square] as i32;
+                opponent_sentinel_progress = opponent_sentinel_progress.min(sentinel_progress);
+            }
+        }
+    }
+    if pos.score(player) == 0 && pos.score(player.opponent()) == 0 {
+        if my_sentinel_progress != i32::MAX {
+            score += SENTINEL_RATE_TUNING_V2 * (MAX_DISTANCE - my_sentinel_progress).max(0);
+        }
+        if opponent_sentinel_progress != i32::MAX {
+            score -= SENTINEL_RATE_TUNING_V2 * (MAX_DISTANCE - opponent_sentinel_progress).max(0);
         }
     }
     score
